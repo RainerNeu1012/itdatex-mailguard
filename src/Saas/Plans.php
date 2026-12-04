@@ -137,7 +137,7 @@ final class Plans {
 	public static function by_price_id( string $price_id ) : ?array {
 		if ( $price_id === '' ) { return null; }
 		foreach ( self::all() as $plan ) {
-			if ( $plan['price_id'] === $price_id ) { return $plan; }
+			if ( $plan['price_id'] === $price_id || ( $plan['price_id_yearly'] ?? '' ) === $price_id ) { return $plan; }
 		}
 		return null;
 	}

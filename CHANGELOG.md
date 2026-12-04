@@ -7,6 +7,19 @@ based on [Semantic Versioning](https://semver.org/).
 Tagged releases live at
 <https://github.com/RainerNeu1012/itdatex-mailguard/releases>.
 
+## [0.74.8] – 2026-12-04
+
+### Fixed
+- **Stripe-Invoice-Events wurden verworfen.** `invoice.payment_failed` trägt
+  die `plan_slug`-Metadata nicht; der Webhook ordnet die Rechnung jetzt über
+  die lokal bekannte Subscription zu. Fehlgeschlagene Zahlungen setzen den
+  Plan wieder auf `past_due`.
+- **Kündigung löschte die Nachfrist.** `customer.subscription.updated` mit
+  Status `canceled` setzt `plan_grace_until` auf 30 Tage ab Kündigung, falls
+  noch keine Frist gesetzt ist. Wiederholte Events verlängern sie nicht.
+- **Yearly-Preise wurden nicht erkannt.** `Plans::by_price_id()` findet jetzt
+  auch die `price_id_yearly`-Werte.
+
 ## [0.74.7] – 2026-12-04
 
 ### Fixed

@@ -50,7 +50,14 @@ final class Webhook {
 		$source = $obj['metadata']['source'] ?? '';
 
 		// Subscription-Events tragen die Metadata in subscription_data.metadata
-		// die wir beim Create gesetzt haben. Stripe vererbt das auf die Subscription.
+		// die wir beim Create gesetzt haben. Invoices tragen sie nicht — die
+		// werden ueber die lokal bekannte Subscription zugeordnet.
+		if ( $source !== 'mailguard-saas' && str_starts_with( (string) $event['type'], 'invoice.' ) ) {
+			$sub_id = self::invoice_subscription_id( $obj );
+			if ( $sub_id !== '' && self::find_by_subscription( $sub_id ) ) {
+				$source = 'mailguard-saas';
+			}
+		}
 		if ( $source !== 'mailguard-saas' ) {
 			// Nicht unsere Sache — Shop-Webhook handhabt das separat.
 			return new \WP_REST_Response( [ 'ok' => true, 'skipped' => 'not-mailguard-saas' ], 200 );
@@ -197,11 +204,16 @@ final class Webhook {
 		];
 		$plan_status = $map_status[ $status ] ?? 'past_due';
 
+		$extra = [ 'plan_status' => $plan_status ];
+		if ( $plan_status === 'canceled' ) {
+			$extra['plan_grace_until'] = $row['plan_grace_until'] ?: gmdate( 'Y-m-d H:i:s', time() + 30 * 86400 );
+		}
+
 		if ( $plan ) {
-			self::update_customer_plan( (int) $row['id'], $plan, [ 'plan_status' => $plan_status ] );
+			self::update_customer_plan( (int) $row['id'], $plan, $extra );
 		} else {
 			global $wpdb;
-			$wpdb->update( Account::table(), [ 'plan_status' => $plan_status ], [ 'id' => $row['id'] ], [ '%s' ], [ '%d' ] );
+			$wpdb->update( Account::table(), $extra, [ 'id' => $row['id'] ], array_fill( 0, count( $extra ), '%s' ), [ '%d' ] );
 		}
 	}
 
@@ -219,8 +231,12 @@ final class Webhook {
 		], [ 'id' => $row['id'] ], [ '%s', '%s' ], [ '%d' ] );
 	}
 
+	private static function invoice_subscription_id( array $invoice ) : string {
+		return (string) ( $invoice['subscription'] ?? $invoice['parent']['subscription_details']['subscription'] ?? '' );
+	}
+
 	private static function on_invoice_failed( array $invoice ) : void {
-		$sub_id = (string) ( $invoice['subscription'] ?? '' );
+		$sub_id = self::invoice_subscription_id( $invoice );
 		if ( $sub_id === '' ) { return; }
 		$row = self::find_by_subscription( $sub_id );
 		if ( ! $row ) { return; }
