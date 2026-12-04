@@ -253,6 +253,22 @@ final class Webhook {
 		return $row ?: null;
 	}
 
+	public static function downgrade_expired_cancellations() : void {
+		global $wpdb;
+		$free = Plans::get( 'free' );
+		if ( ! $free ) { return; }
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			'SELECT id FROM ' . Account::table()
+			. " WHERE plan_status = 'canceled' AND plan_slug != %s"
+			. ' AND (plan_grace_until IS NULL OR plan_grace_until < %s)',
+			$free['slug'],
+			gmdate( 'Y-m-d H:i:s' )
+		), ARRAY_A );
+		foreach ( $rows as $row ) {
+			self::update_customer_plan( (int) $row['id'], $free, [ 'plan_status' => 'active' ] );
+		}
+	}
+
 	private static function update_customer_plan( int $id, array $plan, array $extra = [] ) : void {
 		global $wpdb;
 		// llm_enabled darf nur dann auf 1 stehen, wenn ein gültiger

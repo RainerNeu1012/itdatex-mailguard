@@ -70,12 +70,20 @@ final class Plugin {
 		add_action( Installer::CRON_UNSUB_POLL_HOOK, [ UnsubService::class, 'poll_pending_dsn' ] );
 		add_action( 'itdatex_mailguard_digest', [ \Itdatex\Mailguard\Notifications\DigestService::class, 'run_cron' ] );
 		add_action( 'itdatex_mailguard_breach_check', [ \Itdatex\Mailguard\Notifications\BreachMonitor::class, 'run_cron' ] );
+		add_action( 'itdatex_mailguard_saas_downgrade', [ SaasWebhook::class, 'downgrade_expired_cancellations' ] );
 
 		// Selbst-Heilung: falls die Aktivierung damals ohne Unsub-Poll lief
 		// (Migration einer bestehenden Installation), Schedule bei plugins_loaded
 		// nachträglich anlegen. Kein Extra-Migration-Step nötig.
 		add_action( 'plugins_loaded', [ __CLASS__, 'ensure_unsub_poll_scheduled' ], 20 );
 		add_action( 'plugins_loaded', [ __CLASS__, 'ensure_digest_scheduled' ], 20 );
+		add_action( 'plugins_loaded', [ __CLASS__, 'ensure_saas_downgrade_scheduled' ], 20 );
+	}
+
+	public static function ensure_saas_downgrade_scheduled() : void {
+		if ( ! wp_next_scheduled( 'itdatex_mailguard_saas_downgrade' ) ) {
+			wp_schedule_event( time() + 600, 'daily', 'itdatex_mailguard_saas_downgrade' );
+		}
 	}
 
 	public static function ensure_unsub_poll_scheduled() : void {

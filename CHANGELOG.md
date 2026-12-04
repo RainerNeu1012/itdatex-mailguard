@@ -7,6 +7,14 @@ based on [Semantic Versioning](https://semver.org/).
 Tagged releases live at
 <https://github.com/RainerNeu1012/itdatex-mailguard/releases>.
 
+## [0.74.10] – 2026-12-04
+
+### Added
+- **Tägliches Downgrade nach gekündigtem Abo.** Ist die 30-Tage-Nachfrist
+  abgelaufen, setzt der Cron `itdatex_mailguard_saas_downgrade` den Kunden auf
+  Free (Quota 1, LLM aus). Bestehende Postfächer bleiben erhalten, neue sind nur
+  innerhalb des Free-Limits möglich.
+
 ## [0.74.9] – 2026-12-04
 
 ### Changed
