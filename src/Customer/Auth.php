@@ -199,6 +199,9 @@ final class Auth {
 		}
 		$cid = (int) $row['id'];
 		Account::update_password( $cid, password_hash( $new_password, PASSWORD_DEFAULT ) );
+		if ( (int) $row['email_verified'] === 0 && (string) $row['status'] !== 'suspended' ) {
+			Account::mark_email_verified( $cid );
+		}
 		Session::destroy_all_for_customer( $cid );
 		AuditLog::emit( $cid, 'password.reset_confirm', AuditLog::SEV_WARN );
 		AuditLog::emit( $cid, 'sessions.revoked_all', AuditLog::SEV_WARN, [ 'reason' => 'password_reset' ] );

@@ -89,19 +89,20 @@ final class Mailer {
 		$subject = sprintf( __( '[%s] Willkommen — dein MailGuard ist bereit', 'itdatex-mailguard' ), get_bloginfo( 'name' ) );
 		$text = implode( "\n", $lines );
 
-		$cta = [];
+		$cta = [ 'label' => 'Zum Portal', 'url' => $portal ];
 		$details = [ 'PLAN · ' . esc_html( $plan_line ) ];
 		$intro = 'Dein <strong>MailGuard</strong>-Konto ist angelegt. Setz dein Passwort und verbind dein erstes Postfach — das dauert zusammen etwa 2 Minuten.';
 		if ( $set_password_token !== '' ) {
 			$set_url_web = self::portal_url( 'reset-password?token=' . rawurlencode( $set_password_token ) );
 			$cta = [ 'label' => 'Passwort setzen', 'url' => $set_url_web ];
 			$details[] = 'PASSWORT-TOKEN &middot; GÜLTIG 7 TAGE';
-		} elseif ( $verification_token !== '' ) {
+		}
+		if ( $verification_token !== '' ) {
 			$ver_url = self::portal_url( 'verify-email?token=' . rawurlencode( $verification_token ) );
-			$cta = [ 'label' => 'E-Mail bestätigen', 'url' => $ver_url ];
-			$details[] = 'VERIFICATION-TOKEN &middot; GÜLTIG 24 STUNDEN';
-		} else {
-			$cta = [ 'label' => 'Zum Portal', 'url' => $portal ];
+			$details[] = 'E-MAIL BESTÄTIGEN &middot; <a href="' . esc_url( $ver_url ) . '" style="color:#f0f6fc;text-decoration:underline;">Link öffnen</a> &middot; GÜLTIG 24 STUNDEN';
+			if ( $set_password_token === '' ) {
+				$cta = [ 'label' => 'E-Mail bestätigen', 'url' => $ver_url ];
+			}
 		}
 		$html = MailTemplate::render(
 			'Dein MailGuard-Konto ist bereit — Plan: ' . $plan['name'],

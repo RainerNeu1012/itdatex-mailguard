@@ -94,7 +94,8 @@ final class Onboard {
 
 	private static function render_form() : void {
 		$plan_slug = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] ) ) : 'free';
-		$plan = Plans::get( $plan_slug );
+		$interval  = isset( $_GET['interval'] ) && sanitize_key( wp_unslash( $_GET['interval'] ) ) === 'yearly' ? 'yearly' : 'monthly';
+		$plan = Plans::get_with_interval( $plan_slug, $interval );
 		if ( ! $plan ) {
 			wp_die( 'Unbekannter Plan.', 'Onboard', [ 'response' => 404 ] );
 		}
@@ -105,6 +106,9 @@ final class Onboard {
 
 		$nonce = wp_nonce_field( 'itdatex_mg_saas_onboard', '_wpnonce', true, false );
 		$price_str = Plans::format_price( $plan['price_cents'] );
+		$price_unit = $plan['interval'] === 'yearly' ? 'Jahr' : 'Monat';
+		// Yearly nur anbieten wenn eine Yearly-Price-ID konfiguriert ist
+		$has_yearly = $plan['is_paid'] && ! empty( $plan['price_id_yearly'] );
 
 		Shell::open( 'Plan ' . $plan['name'] . ' · Onboarding', [ 'noindex' => true ] );
 		?>
@@ -116,14 +120,25 @@ final class Onboard {
 
     <div class="summary">
       <p class="price">
-        <?php echo esc_html( $price_str ); ?><?php if ( $plan['is_paid'] ): ?><span class="unit"> / Monat</span><?php endif; ?>
+        <?php echo esc_html( $price_str ); ?><?php if ( $plan['is_paid'] ): ?><span class="unit"> / <?php echo esc_html( $price_unit ); ?></span><?php endif; ?>
       </p>
       <p><?php echo esc_html( $plan['description'] ); ?></p>
+      <?php if ( $has_yearly ): ?>
+      <p class="interval-toggle">
+        Abrechnung:
+        <?php if ( $plan['interval'] === 'monthly' ): ?>
+          <strong>monatlich</strong> · <a href="<?php echo esc_url( home_url( '/saas-onboard/?plan=' . $plan['slug'] . '&interval=yearly' ) ); ?>">auf jaehrlich wechseln (~17 % Rabatt)</a>
+        <?php else: ?>
+          <a href="<?php echo esc_url( home_url( '/saas-onboard/?plan=' . $plan['slug'] . '&interval=monthly' ) ); ?>">monatlich</a> · <strong>jaehrlich</strong> (~17 % Rabatt gegenueber monatlich)
+        <?php endif; ?>
+      </p>
+      <?php endif; ?>
     </div>
 
     <form class="card" method="post" action="<?php echo esc_url( home_url( '/saas-onboard/' ) ); ?>">
       <?php echo $nonce; ?>
       <input type="hidden" name="plan" value="<?php echo esc_attr( $plan['slug'] ); ?>">
+      <input type="hidden" name="interval" value="<?php echo esc_attr( $plan['interval'] ); ?>">
 
       <label>
         <span class="label-text">E-Mail-Adresse (für Login + Rechnung)</span>
@@ -169,7 +184,8 @@ final class Onboard {
 		check_admin_referer( 'itdatex_mg_saas_onboard' );
 
 		$plan_slug = isset( $_POST['plan'] ) ? sanitize_key( wp_unslash( $_POST['plan'] ) ) : '';
-		$plan = Plans::get( $plan_slug );
+		$interval  = isset( $_POST['interval'] ) && sanitize_key( wp_unslash( $_POST['interval'] ) ) === 'yearly' ? 'yearly' : 'monthly';
+		$plan = Plans::get_with_interval( $plan_slug, $interval );
 		if ( ! $plan ) {
 			wp_die( 'Unbekannter Plan.', 'Onboard', [ 'response' => 400 ] );
 		}

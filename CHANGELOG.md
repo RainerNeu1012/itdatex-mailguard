@@ -7,6 +7,23 @@ based on [Semantic Versioning](https://semver.org/).
 Tagged releases live at
 <https://github.com/RainerNeu1012/itdatex-mailguard/releases>.
 
+## [0.74.7] – 2026-12-04
+
+### Fixed
+- **Free-Registrierung: Bestätigungslink fehlte in der HTML-Welcome-Mail.**
+  Der Verifizierungslink stand nur im Plain-Text-Teil; die HTML-Version
+  zeigte nur "Passwort setzen". Der Link steht jetzt zusätzlich als
+  Detail-Zeile in der HTML-Mail.
+- **Passwort setzen bestätigt die E-Mail-Adresse.** `Auth::reset_password()`
+  markiert unbestätigte, nicht gesperrte Konten als verifiziert. Vorher
+  blockierte der Login nach dem Setzen des Passworts mit "E-Mail nicht
+  bestätigt", wenn der Verifizierungslink nicht geklickt wurde.
+
+### Changed
+- **Yearly-Billing** (`Plans.php`: `price_cents_yearly`, `price_id_yearly`,
+  `get_with_interval()`; `Onboard.php`: `?interval=monthly|yearly`) ist
+  Teil dieses Releases.
+
 ## [0.74.6] – 2026-11-20
 
 ### Added
