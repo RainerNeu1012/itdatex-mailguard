@@ -7,6 +7,13 @@ based on [Semantic Versioning](https://semver.org/).
 Tagged releases live at
 <https://github.com/RainerNeu1012/itdatex-mailguard/releases>.
 
+## [0.74.9] – 2026-12-04
+
+### Changed
+- **Interner Testplan `test` (1 €) ist im öffentlichen Onboarding gesperrt.**
+  Aufrufe von `/saas-onboard/?plan=test` ohne WP-Admin-Login liefern
+  "Unbekannter Plan". Admins können den Plan weiterhin für Live-Tests nutzen.
+
 ## [0.74.8] – 2026-12-04
 
 ### Fixed

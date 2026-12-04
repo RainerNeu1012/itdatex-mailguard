@@ -92,10 +92,15 @@ final class Onboard {
 		Shell::close();
 	}
 
+	private static function resolve_plan( string $slug, string $interval ) : ?array {
+		if ( $slug === 'test' && ! current_user_can( 'manage_options' ) ) { return null; }
+		return Plans::get_with_interval( $slug, $interval );
+	}
+
 	private static function render_form() : void {
 		$plan_slug = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] ) ) : 'free';
 		$interval  = isset( $_GET['interval'] ) && sanitize_key( wp_unslash( $_GET['interval'] ) ) === 'yearly' ? 'yearly' : 'monthly';
-		$plan = Plans::get_with_interval( $plan_slug, $interval );
+		$plan = self::resolve_plan( $plan_slug, $interval );
 		if ( ! $plan ) {
 			wp_die( 'Unbekannter Plan.', 'Onboard', [ 'response' => 404 ] );
 		}
@@ -185,7 +190,7 @@ final class Onboard {
 
 		$plan_slug = isset( $_POST['plan'] ) ? sanitize_key( wp_unslash( $_POST['plan'] ) ) : '';
 		$interval  = isset( $_POST['interval'] ) && sanitize_key( wp_unslash( $_POST['interval'] ) ) === 'yearly' ? 'yearly' : 'monthly';
-		$plan = Plans::get_with_interval( $plan_slug, $interval );
+		$plan = self::resolve_plan( $plan_slug, $interval );
 		if ( ! $plan ) {
 			wp_die( 'Unbekannter Plan.', 'Onboard', [ 'response' => 400 ] );
 		}
