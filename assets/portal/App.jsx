@@ -286,7 +286,7 @@ function CloudConsentModal({ onDone }) {
         <p style={{color:'#8b949e'}}>
           Dein Plan enthält die <strong>KI-Tiefenanalyse</strong>. Für Mails mit Heuristik-Score
           30–69 (typisch &lt; 10 % der eingehenden Mails) brauchen wir deine Einwilligung,
-          Subject und Body an <strong>Ollama Inc., 410 Townsend St., San Francisco, CA 94107, USA</strong>
+          Subject und Body an <strong>Anthropic, PBC, USA</strong>
           zur Bewertung zu übermitteln. Die Übermittlung in das Drittland USA erfolgt auf Grundlage der
           EU-Standardvertragsklauseln (SCC, Modul 2) gemäß Art.&nbsp;46 Abs.&nbsp;2 lit.&nbsp;c DSGVO.
         </p>

@@ -71,10 +71,10 @@ export default function Plan({ me, reloadMe }) {
 
       {planHasLlm && (
         <div style={{background:'var(--mg-surface-2)',border:'1px solid var(--mg-border)',borderRadius:'8px',padding:'1.25rem 1.5rem',marginBottom:'1.25rem'}}>
-          <p style={{margin:'0 0 0.4rem',fontWeight:600}}>KI-Tiefenanalyse via Ollama Cloud</p>
+          <p style={{margin:'0 0 0.4rem',fontWeight:600}}>KI-Tiefenanalyse via Anthropic Claude</p>
           <p style={{margin:'0 0 0.75rem',color:'var(--mg-muted)',fontSize:'1rem'}}>
             Subject + Body verdächtiger Mails (Heuristik-Score 30–69, typisch &lt;10 % der Mails) gehen
-            zur Bewertung an Ollama Inc., USA. Drittlandtransfer auf Grundlage der EU-Standardvertragsklauseln.
+            zur Bewertung an Anthropic, PBC, USA. Drittlandtransfer auf Grundlage der EU-Standardvertragsklauseln.
             Details: <a href="https://wp.itdatex.support/datenschutz/#sec-10-2" target="_blank" rel="noopener">Datenschutzerklärung 10.2</a>.
           </p>
           <label style={{display:'flex',gap:'0.5rem',alignItems:'center',cursor:'pointer'}}>
@@ -98,7 +98,7 @@ export default function Plan({ me, reloadMe }) {
             />
             <span>{me.cloud_consent_at
               ? `Eingewilligt am ${new Date(me.cloud_consent_at + 'Z').toLocaleString('de-DE')} — Häkchen entfernen, um zu widerrufen`
-              : 'Ich willige in die KI-Tiefenanalyse (Ollama Cloud, USA) ein'}</span>
+              : 'Ich willige in die KI-Tiefenanalyse (Anthropic, USA) ein'}</span>
           </label>
         </div>
       )}

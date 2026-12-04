@@ -7,6 +7,13 @@ based on [Semantic Versioning](https://semver.org/).
 Tagged releases live at
 <https://github.com/RainerNeu1012/itdatex-mailguard/releases>.
 
+## [0.74.11] – 2026-12-04
+
+### Fixed
+- **Einwilligungstexte nannten den falschen KI-Empfänger.** Portal-Consent und
+  Einwilligungs-Modal verwiesen auf Ollama Inc.; die Anfragen gehen aber an die
+  Anthropic-API. Die Texte nennen jetzt Anthropic, PBC, USA.
+
 ## [0.74.10] – 2026-12-04
 
 ### Added
