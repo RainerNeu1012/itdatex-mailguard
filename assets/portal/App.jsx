@@ -285,10 +285,12 @@ function CloudConsentModal({ onDone }) {
         <h2 style={{marginTop:0}}>Einwilligung KI-Tiefenanalyse erforderlich</h2>
         <p style={{color:'#8b949e'}}>
           Dein Plan enthält die <strong>KI-Tiefenanalyse</strong>. Für Mails mit Heuristik-Score
-          30–69 (typisch &lt; 10 % der eingehenden Mails) brauchen wir deine Einwilligung,
-          Subject und Body an <strong>Anthropic, PBC, USA</strong>
-          zur Bewertung zu übermitteln. Die Übermittlung in das Drittland USA erfolgt auf Grundlage der
-          EU-Standardvertragsklauseln (SCC, Modul 2) gemäß Art.&nbsp;46 Abs.&nbsp;2 lit.&nbsp;c DSGVO.
+          30–69 (typisch &lt; 10 % der eingehenden Mails) brauchen wir deine Einwilligung, Subject und
+          Body zur KI-Bewertung an <strong>Ollama Inc., USA</strong> (Tiefenanalyse) und an
+          <strong>Anthropic, PBC, USA</strong> (KI-Zweitmeinung) zu übermitteln. Die Übermittlung in
+          die USA erfolgt auf Grundlage der EU-Standardvertragsklauseln (SCC, Modul 2) gemäß
+          Art.&nbsp;46 Abs.&nbsp;2 lit.&nbsp;c DSGVO. Unabhängig davon wird für die automatische
+          IMAP-Erkennung nur die Domain deiner Mail-Adresse an Ollama Inc. übermittelt.
         </p>
         <p style={{color:'#8b949e'}}>
           Details siehe <a href="https://wp.itdatex.support/datenschutz/#sec-10-2" target="_blank" rel="noopener">Datenschutzerklärung Abschnitt 10.2</a>.

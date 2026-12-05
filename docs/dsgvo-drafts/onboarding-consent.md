@@ -5,30 +5,39 @@
 ## Kontext
 
 Die Pläne Solo, Plus und Pro setzen `llm_enabled = 1` (`src/Saas/Plans.php`).
-Damit fließen Subject + Body von Grauzonen-Mails (Heuristik-Score 30–69)
-an die **Anthropic API (Claude, Anthropic, PBC, San Francisco, USA)**.
+Damit fließen Subject + Body von Grauzonen-Mails (Heuristik-Score 30–69) an
+zwei Empfänger in den USA:
+
+- **Ollama Inc. (USA)** — Tiefenanalyse (`deep`-Modus über den Antiphish-API-Dienst).
+- **Anthropic, PBC (San Francisco, USA)** — KI-Zweitmeinung (Claude), nur wenn
+  `llm_enabled = 1` und `cloud_consent_at` gesetzt ist.
+
+Zusätzlich wird bei der automatischen IMAP-Erkennung nur die **Domain** der
+Mail-Adresse an Ollama Inc. übermittelt (kein Mail-Inhalt, keine Einwilligung
+gekoppelt — Abschnitt 10.2 der Datenschutzerklärung).
 Der Free-Plan hat keine Cloud-Analyse.
 
 ## Consent-Text (Checkbox-Label vor Plan-Auswahl)
 
 > ☐ **Ich willige ein, dass für die KI-gestützte Phishing-Erkennung Subject und
 > Body verdächtiger E-Mails (Heuristik-Score 30–69, typisch < 10 % der Mails)
-> an Anthropic, PBC, San Francisco, USA, übermittelt und dort durch ein
-> KI-Modell (Claude) bewertet werden. Diese Übermittlung in ein Drittland (USA)
-> erfolgt auf Grundlage der EU-Standardvertragsklauseln (SCC, Modul 2) gemäß
-> Art. 46 Abs. 2 lit. c DSGVO. Ich wurde in der
+> an Ollama Inc. (USA) zur Tiefenanalyse und an Anthropic, PBC (San Francisco,
+> USA) zur KI-Zweitmeinung (Claude) übermittelt und dort durch KI-Modelle bewertet
+> werden. Diese Übermittlung in ein Drittland (USA) erfolgt auf Grundlage der
+> EU-Standardvertragsklauseln (SCC, Modul 2) gemäß Art. 46 Abs. 2 lit. c DSGVO.
+> Ich wurde in der
 > [Datenschutzerklärung Abschnitt 10.2](https://wp.itdatex.support/datenschutz/#sec-10-2)
 > über die Einzelheiten informiert. Ich kann diese Einwilligung jederzeit
-> mit Wirkung für die Zukunft widerrufen (Plan-Wechsel auf Free oder Deaktivierung
-> im Portal unter „Plan → KI-Tiefenanalyse ausschalten"). Die Rechtmäßigkeit
-> der bis zum Widerruf erfolgten Verarbeitung bleibt davon unberührt.**
+> mit Wirkung für die Zukunft widerrufen (Plan-Wechsel auf Free oder Abwahl der
+> Checkbox im Portal unter „Plan"). Die Rechtmäßigkeit der bis zum Widerruf
+> erfolgten Verarbeitung bleibt davon unberührt.**
 
 ## Begleittext oberhalb der Checkbox
 
 > Der von dir gewählte Plan (Solo / Plus / Pro) enthält die KI-Tiefenanalyse
-> über Anthropic (Claude). Wenn du das nicht möchtest, wähle den **Free**-Plan —
-> dort findet ausschließlich die lokale heuristische Prüfung statt; keine
-> Mail-Inhalte werden an einen KI-Anbieter übermittelt.
+> über Ollama Inc. und Anthropic (USA). Wenn du das nicht möchtest, wähle den
+> **Free**-Plan — dort findet ausschließlich die lokale heuristische Prüfung
+> statt; keine Mail-Inhalte werden an einen KI-Anbieter übermittelt.
 
 ## Umsetzungshinweise
 
