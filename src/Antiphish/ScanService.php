@@ -74,7 +74,8 @@ final class ScanService {
 		), ARRAY_A );
 		$customer_llm   = (int) ( $cust['llm_enabled'] ?? 0 );
 		$has_consent    = ! empty( $cust['cloud_consent_at'] );
-		$deep = $customer_llm === 1 && $has_consent && (int) Settings::get( 'scan_deep', 0 ) === 1;
+		$cloud_ok       = $customer_llm === 1 && $has_consent;
+		$deep = $cloud_ok && (int) Settings::get( 'scan_deep', 0 ) === 1;
 		$payload = [
 			'subject'   => (string) $row['subject'],
 			'body'      => (string) $row['body_preview'],
@@ -349,7 +350,7 @@ final class ScanService {
 		}
 
 		// LLM-Zweitmeinung (Anthropic Claude) — nur Grauzone-Mails vor Attachments/AV
-		if ( ! $blacklist_hit && Anthropic\AnthropicClient::is_configured()
+		if ( ! $blacklist_hit && $cloud_ok && Anthropic\AnthropicClient::is_configured()
 			&& $score >= Anthropic\AnthropicClient::GRAY_MIN
 			&& $score <= Anthropic\AnthropicClient::GRAY_MAX ) {
 			$llm = Anthropic\AnthropicClient::second_opinion( [
