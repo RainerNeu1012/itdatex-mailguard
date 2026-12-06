@@ -3,6 +3,7 @@ import { apiGet, apiPost } from '../api.js';
 import AccountTabs, { useCurrentAccount } from '../components/AccountTabs.jsx';
 import PurgeConfirmDialog from '../components/PurgeConfirmDialog.jsx';
 import { PageShell, PageTopbar, Section, SectionHeader } from '../components/Section.jsx';
+import { safeExternalUrl } from '../safeUrl.js';
 
 const STATUS_TONE = {
   unsubscribed: { label: 'abgemeldet', cls: 'mg-pill--ok' },
@@ -80,7 +81,7 @@ function Subscriptions({ accountId }) {
     setBusy((b) => ({ ...b, [from_addr]: 'unsub' }));
     try {
       const { body, status } = await apiPost('subscriptions/unsubscribe', { from_addr });
-      const manualUrl = body.manual_url || (body.api && body.api.manual_url) || '';
+      const manualUrl = safeExternalUrl(body.manual_url || (body.api && body.api.manual_url));
       if (body.needs_manual && manualUrl) {
         // Direkt neuen Tab aufmachen — der User hat gerade explizit auf 'Abmelden' geklickt,
         // der Popup-Blocker haelt das durch. Der Reload zeigt danach den persistenten Button.
@@ -271,7 +272,8 @@ function Subscriptions({ accountId }) {
         const apiPill = lu ? (STATUS_TONE[lu.api_status] || { label: lu.api_status || '—', cls: 'mg-pill--muted' }) : null;
         const dsnPill = lu && lu.dsn_status ? (STATUS_TONE[lu.dsn_status] || { label: lu.dsn_status, cls: 'mg-pill--muted' }) : null;
         const unsubscribed = lu && lu.api_status === 'unsubscribed';
-        const needsManual  = lu && lu.api_status === 'needs_manual' && lu.manual_url;
+        const manualHref   = lu ? safeExternalUrl(lu.manual_url) : '';
+        const needsManual  = lu && lu.api_status === 'needs_manual' && manualHref;
         const lastFailed   = lu && lu.api_status === 'failed';
         return (
           <li key={s.from_addr} className="mg-sublist__row">
@@ -292,7 +294,7 @@ function Subscriptions({ accountId }) {
               {unsubscribed ? (
                 <button className="mg-btn" disabled style={{ fontSize: '0.72rem', letterSpacing: '0.08em' }}>✔ ABGEMELDET</button>
               ) : needsManual ? (
-                <a className="mg-btn mg-btn--primary" href={lu.manual_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.72rem', letterSpacing: '0.08em' }}>
+                <a className="mg-btn mg-btn--primary" href={manualHref} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.72rem', letterSpacing: '0.08em' }}>
                   ↗ ABMELDE-SEITE
                 </a>
               ) : (
@@ -411,7 +413,7 @@ function History({ accountId }) {
       {items.map((u) => {
         const apiPill = STATUS_TONE[u.api_status] || { label: u.api_status || '—', cls: 'mg-pill--muted' };
         const dsnPill = u.dsn_status ? (STATUS_TONE[u.dsn_status] || { label: u.dsn_status, cls: 'mg-pill--muted' }) : null;
-        const manualUrl = u.api_detail && typeof u.api_detail.manual_url === 'string' ? u.api_detail.manual_url : '';
+        const manualUrl = safeExternalUrl(u.api_detail && u.api_detail.manual_url);
         const needsManual = u.api_status === 'needs_manual' && manualUrl;
         return (
           <div key={u.id} className="mg-card">

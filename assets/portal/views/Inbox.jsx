@@ -4,6 +4,7 @@ import { VerdictBadge, ReasonsList } from '../components/Verdict.jsx';
 import AccountTabs, { loadStoredAccountId, saveStoredAccountId } from '../components/AccountTabs.jsx';
 import PurgeConfirmDialog from '../components/PurgeConfirmDialog.jsx';
 import { stripTrackingPixels } from '../mailBodySanitizer.js';
+import { safeExternalUrl } from '../safeUrl.js';
 import { PageShell, PageTopbar, Section, SectionHeader } from '../components/Section.jsx';
 
 const TAB_STORAGE_KEY = 'mg_inbox_tab';
@@ -547,7 +548,7 @@ function SenderList({ filter, setFilter, onReload }) {
     let delegated = false;
     try {
       const { body, status } = await apiPost('subscriptions/unsubscribe', { from_addr });
-      const manualUrl = body.manual_url || (body.api && body.api.manual_url) || '';
+      const manualUrl = safeExternalUrl(body.manual_url || (body.api && body.api.manual_url));
       if (body.needs_manual && manualUrl) {
         window.open(manualUrl, '_blank', 'noopener');
       } else if (body.reason === 'endpoints_dead') {
@@ -1245,7 +1246,7 @@ function useRowHandlers(busy, setBusy, reload, requestPurge, requestConfirm, sho
           setBusy((b) => ({ ...b, [m.id]: 'unsub' }));
           try {
             const { body, status } = await apiPost(`inbox/messages/${m.id}/unsubscribe`, {});
-            const manualUrl = body.manual_url || (body.api && body.api.manual_url) || '';
+            const manualUrl = safeExternalUrl(body.manual_url || (body.api && body.api.manual_url));
             if (body.needs_manual && manualUrl) {
               window.open(manualUrl, '_blank', 'noopener');
             } else if (body.reason === 'endpoints_dead' && m.from_addr) {
