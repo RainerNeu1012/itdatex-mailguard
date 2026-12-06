@@ -124,6 +124,7 @@ function QuarantineDetail({ a }) {
     .map((r) => (typeof r === 'string' ? r : (r && (r.description || r.rule)) || ''))
     .filter(Boolean);
   const count = Number(a.quarantine_domain_count) || 0;
+  if (!a.body_preview && reasons.length === 0 && !(a.from_domain && count > 0)) return null;
   return (
     <HairlineRow variant="detail">
       <span className="mg-dash__row-detail">

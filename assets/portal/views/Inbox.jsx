@@ -1694,11 +1694,9 @@ function QuarantineSummary({ m }) {
   const count = Number(m.quarantine_domain_count) || 0;
   return (
     <div className="mg-muted mg-tiny" style={{ marginTop: 4 }}>
-      <div>
-        🛡 In Quarantäne
-        {domain && count > 0 && <> · von @{domain} bereits {count}× in Quarantäne</>}
-      </div>
+      <div>🛡 In Quarantäne</div>
       {reasons.length > 0 && <div title={reasons.join(' | ')}>Grund: {reasons.join(' · ')}</div>}
+      {domain && count > 0 && <div>Absender-Domain @{domain}: {count}× in Quarantäne (inkl. diese)</div>}
     </div>
   );
 }
