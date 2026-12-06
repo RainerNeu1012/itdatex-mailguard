@@ -34,6 +34,11 @@ final class Account {
 		return $row ?: null;
 	}
 
+	public static function has_cloud_consent( int $id ) : bool {
+		$row = self::find_by_id( $id );
+		return $row !== null && ! empty( $row['cloud_consent_at'] );
+	}
+
 	public static function find_by_verification_token( string $token ) : ?array {
 		global $wpdb;
 		$row = $wpdb->get_row( $wpdb->prepare(

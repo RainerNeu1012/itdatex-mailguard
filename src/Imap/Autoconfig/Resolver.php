@@ -12,7 +12,7 @@ namespace Itdatex\Mailguard\Imap\Autoconfig;
  *   3. AppleIcloudDetector     (DNS-MX, high)     — iCloud+ Custom-Domains
  *   4. MicrosoftAutodiscover   (HTTP+XML, medium) — Custom-Domains auf MS 365
  *   5. SrvDiscovery            (DNS, medium)      — RFC 6186 SRV-Records
- *   6. LlmDiscovery            (HTTPS, low)       — KI in der Cloud
+ *   6. LlmDiscovery            (HTTPS, low)       — KI in der Cloud, nur mit Einwilligung
  *
  * Erstes nicht-leeres Match gewinnt. Wenn alles fehlschlägt → null.
  *
@@ -20,16 +20,16 @@ namespace Itdatex\Mailguard\Imap\Autoconfig;
  * (ProtonMail, Tuta, Apple-Relay) — das returnen wir 1:1 weiter,
  * damit das Frontend einen klaren "kein IMAP verfügbar"-Hinweis zeigt.
  *
- * Privacy-Hinweis zu Stufe 5: NUR die Domain wird an die LLM-Cloud
- * uebermittelt, keine Mailadresse und keine Mail-Inhalte. Anders als
- * der Mail-Scan (der Subject + Body schickt) ist Discovery DSGVO-arm.
+ * Stufe 6 übermittelt nur die Domain an die LLM-Cloud, nie Mailadresse
+ * oder Mail-Inhalt. Sie läuft nur, wenn der Kunde in die Cloud-Analyse
+ * eingewilligt hat (`$allow_llm`).
  */
 final class Resolver {
 
 	/**
 	 * @return array{host?:string,port?:int,encryption?:string,oauth_provider?:string,note?:string,no_imap?:bool,domain?:string,source?:string,confidence?:string}|null
 	 */
-	public static function for_email( string $email ) : ?array {
+	public static function for_email( string $email, bool $allow_llm ) : ?array {
 		$pos = strrpos( $email, '@' );
 		if ( $pos === false ) { return null; }
 		$domain = strtolower( substr( $email, $pos + 1 ) );
@@ -54,9 +54,10 @@ final class Resolver {
 		$hit = SrvDiscovery::lookup( $domain );
 		if ( $hit ) { return $hit; }
 
-		// 6. LLM-Discovery (nur Domain, kein Mail-Inhalt)
-		$hit = LlmDiscovery::lookup( $domain );
-		if ( $hit ) { return $hit; }
+		if ( $allow_llm ) {
+			$hit = LlmDiscovery::lookup( $domain );
+			if ( $hit ) { return $hit; }
+		}
 
 		return null;
 	}

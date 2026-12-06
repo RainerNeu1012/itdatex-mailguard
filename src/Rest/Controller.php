@@ -3241,7 +3241,10 @@ final class Controller {
 		if ( $email === '' || ! is_email( $email ) ) {
 			return new WP_Error( 'bad_input', __( 'Ungueltige Email.', 'itdatex-mailguard' ), [ 'status' => 400 ] );
 		}
-		$hit = \Itdatex\Mailguard\Imap\Autoconfig\Resolver::for_email( $email );
+		$hit = \Itdatex\Mailguard\Imap\Autoconfig\Resolver::for_email(
+			$email,
+			\Itdatex\Mailguard\Customer\Account::has_cloud_consent( $cid )
+		);
 		if ( ! $hit ) {
 			return new WP_REST_Response( [ 'ok' => true, 'found' => false ], 200 );
 		}
