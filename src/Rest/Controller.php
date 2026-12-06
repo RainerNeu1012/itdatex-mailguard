@@ -2685,6 +2685,9 @@ final class Controller {
 		if ( $to === '' || $subject === '' || $body === '' ) {
 			return new WP_REST_Response( [ 'ok' => false, 'error' => 'missing_fields' ], 200 );
 		}
+		if ( ! is_email( $to ) || strlen( $subject ) > 255 || strlen( $body ) > 100000 || preg_match( '/[\r\n]/', $subject ) ) {
+			return new WP_REST_Response( [ 'ok' => false, 'error' => 'invalid_fields' ], 200 );
+		}
 
 		$acct_id = (int) ( $json['account_id'] ?? 0 );
 		$acct = $acct_id > 0 ? ImapAccount::find_for_customer( $acct_id, $cid ) : null;

@@ -116,7 +116,7 @@ final class UrlShortener {
 		$redirects  = 0;
 		$current    = $short_url;
 		while ( $redirects < self::MAX_REDIRECTS ) {
-			$resp = wp_remote_head( $current, [
+			$resp = wp_safe_remote_head( $current, [
 				'timeout'     => self::TIMEOUT,
 				'redirection' => 0,
 				'user-agent'  => 'MailGuard-URL-Resolver/1.0',

@@ -66,14 +66,18 @@ final class TwoFA {
 	}
 
 	public static function verify_code( string $secret, string $code ) : bool {
+		return self::matched_step( $secret, $code ) !== null;
+	}
+
+	private static function matched_step( string $secret, string $code ) : ?int {
 		$code = preg_replace( '/\D/', '', $code );
-		if ( strlen( $code ) !== self::DIGITS ) { return false; }
+		if ( strlen( $code ) !== self::DIGITS ) { return null; }
 		$now = time();
 		for ( $w = -self::WINDOW; $w <= self::WINDOW; $w++ ) {
 			$ts = (int) floor( $now / self::TIME_STEP ) + $w;
-			if ( hash_equals( self::totp_at( $secret, $ts ), $code ) ) { return true; }
+			if ( hash_equals( self::totp_at( $secret, $ts ), $code ) ) { return $ts; }
 		}
-		return false;
+		return null;
 	}
 
 	public static function enable_for_customer( int $customer_id, string $secret ) : array {
@@ -121,9 +125,16 @@ final class TwoFA {
 			"SELECT two_fa_secret, two_fa_backup_codes FROM {$wpdb->prefix}mg_customers WHERE id = %d",
 			$customer_id
 		), ARRAY_A );
-		if ( ! $row || empty( $row['two_fa_secret'] ) ) { return true; } // 2FA nicht aktiv
+		if ( ! $row ) { return false; }
+		if ( empty( $row['two_fa_secret'] ) ) { return true; } // 2FA nicht aktiv
 
-		if ( self::verify_code( (string) $row['two_fa_secret'], $code ) ) { return true; }
+		$step = self::matched_step( (string) $row['two_fa_secret'], $code );
+		if ( $step !== null ) {
+			$used_key = 'mg_2fa_used_' . $customer_id . '_' . $step;
+			if ( get_transient( $used_key ) ) { return false; }
+			set_transient( $used_key, 1, ( self::WINDOW * 2 + 2 ) * self::TIME_STEP );
+			return true;
+		}
 
 		// Backup-Codes
 		$backup = json_decode( (string) ( $row['two_fa_backup_codes'] ?? '[]' ), true );

@@ -217,14 +217,46 @@ final class Account {
 	 * Komplett-Loeschung eines Customer-Datasets (kaskadiert).
 	 * Aufrufer muss Berechtigung pruefen.
 	 */
+	private const CUSTOMER_SCOPED_TABLES = [
+		\Itdatex\Mailguard\Installer::TABLE_RULES,
+		\Itdatex\Mailguard\Installer::TABLE_UNSUBS,
+		\Itdatex\Mailguard\Installer::TABLE_MESSAGES,
+		\Itdatex\Mailguard\Installer::TABLE_IMAP_ACCOUNTS,
+		\Itdatex\Mailguard\Installer::TABLE_IMAP_FOLDERS,
+		\Itdatex\Mailguard\Installer::TABLE_ACTIONS,
+		\Itdatex\Mailguard\Installer::TABLE_API_TOKENS,
+		\Itdatex\Mailguard\Installer::TABLE_PUSH_DEVICES,
+		\Itdatex\Mailguard\Installer::TABLE_WEB_SESSIONS,
+		\Itdatex\Mailguard\Installer::TABLE_ATTACHMENTS,
+		\Itdatex\Mailguard\Installer::TABLE_NOTIFICATIONS,
+		\Itdatex\Mailguard\Installer::TABLE_BREACH_ALERTS,
+		\Itdatex\Mailguard\Installer::TABLE_ERADICATE_DOMAINS,
+		\Itdatex\Mailguard\Installer::TABLE_BLOCKED_TLDS,
+		\Itdatex\Mailguard\Installer::TABLE_LLM_FEEDBACK,
+		\Itdatex\Mailguard\Installer::TABLE_SENDER_TRUST,
+		\Itdatex\Mailguard\Installer::TABLE_CONTENT_BLOCKS,
+		\Itdatex\Mailguard\Installer::TABLE_POSTBOX_RULES,
+		\Itdatex\Mailguard\Installer::TABLE_SHARED_RULE_OPTOUTS,
+		\Itdatex\Mailguard\Installer::TABLE_TRUSTED_DEVICES,
+		\Itdatex\Mailguard\Installer::TABLE_WEBAUTHN_CREDENTIALS,
+	];
+
+	/**
+	 * Komplett-Loeschung eines Customer-Datasets. Audit-Log bleibt erhalten,
+	 * die Zuordnung zum Kunden wird aber entfernt.
+	 * Aufrufer muss Berechtigung pruefen.
+	 */
 	public static function purge( int $id ) : void {
 		global $wpdb;
-		$wpdb->delete( $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_RULES,         [ 'customer_id' => $id ] );
-		$wpdb->delete( $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_UNSUBS,        [ 'customer_id' => $id ] );
-		$wpdb->delete( $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_MESSAGES,      [ 'customer_id' => $id ] );
-		$wpdb->delete( $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_IMAP_ACCOUNTS, [ 'customer_id' => $id ] );
+		foreach ( self::CUSTOMER_SCOPED_TABLES as $table ) {
+			$wpdb->delete( $wpdb->prefix . $table, [ 'customer_id' => $id ] );
+		}
 		\Itdatex\Mailguard\Antiphish\CrowdDomains::purge_customer( $id );
+		$audit = $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_AUDIT_LOG;
+		$wpdb->query( $wpdb->prepare( "UPDATE {$audit} SET customer_id = NULL WHERE customer_id = %d", $id ) );
 		$wpdb->delete( self::table(), [ 'id' => $id ] );
 		delete_transient( 'itdatex_mg_quota_' . $id );
+		delete_transient( 'mg_2fa_pending_' . $id );
+		delete_transient( 'mg_2fa_reset_' . $id );
 	}
 }

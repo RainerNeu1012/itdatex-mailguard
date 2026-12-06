@@ -29,14 +29,8 @@ final class LinkGuard {
 			self::render_interstitial( $url, $check, $msg_ref );
 			return;
 		}
-		// Clean → 302 redirect
 		nocache_headers();
-		wp_safe_redirect( $url, 302 );
-		// wp_safe_redirect blocks off-host. Fuer externe Links nutzen wir wp_redirect.
-		// → wenn wp_safe_redirect nicht umleitet (gleicher host fehlt), fallback:
-		if ( ! headers_sent() ) {
-			header( 'Location: ' . $url, true, 302 );
-		}
+		wp_redirect( $url, 302 );
 		exit;
 	}
 
