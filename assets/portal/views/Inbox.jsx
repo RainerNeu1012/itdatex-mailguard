@@ -1056,7 +1056,7 @@ function SenderCard({ sender, group, busy, onToggle, onUnsub, onPurgeAll, onBloc
           </button>
         )}
         {menuItems.length > 0 && (
-          <div style={{ position: 'relative' }} ref={menuRef}>
+          <div style={{ display: 'contents' }} ref={menuRef}>
             <button
               className="mg-btn"
               disabled={!!busy}
@@ -1069,12 +1069,12 @@ function SenderCard({ sender, group, busy, onToggle, onUnsub, onPurgeAll, onBloc
             </button>
             {menuOpen && (
               <div style={{
-                position: 'absolute', top: '100%', right: 0, marginTop: 4,
+                flex: '1 0 100%',
                 background: 'var(--mg-surface, #0e0e14)',
                 border: '1px solid var(--mg-border)',
                 borderRadius: 'var(--mg-radius-xl, 10px)',
-                boxShadow: 'var(--mg-shadow-2)',
-                minWidth: 220, zIndex: 100, padding: 6,
+                padding: 6,
+                display: 'flex', flexDirection: 'column', gap: 2,
               }}>
                 {menuItems.map((item, i) => (
                   <button
