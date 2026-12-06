@@ -1610,7 +1610,6 @@ final class Controller {
 			'subject'   => (string) ( $json['subject'] ?? '' ),
 			'body'      => (string) ( $json['body'] ?? '' ),
 			'from_addr' => isset( $json['from_addr'] ) && $json['from_addr'] !== '' ? (string) $json['from_addr'] : null,
-			'deep'      => $cloud_ok && ! empty( $json['deep'] ),
 			'allow_llm' => $cloud_ok,
 		];
 		if ( isset( $json['headers'] ) && is_array( $json['headers'] ) ) {

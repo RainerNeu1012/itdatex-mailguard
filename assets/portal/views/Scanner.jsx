@@ -15,7 +15,6 @@ export default function Scanner({ me }) {
   const [fromAddr, setFromAddr] = useState('');
   const [body, setBody]         = useState('');
   const [headersRaw, setHeadersRaw] = useState('');
-  const [deep, setDeep]     = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError]   = useState(null);
@@ -45,7 +44,6 @@ export default function Scanner({ me }) {
         const payload = {
           subject, body, from_addr: fromAddr || null,
           headers: parseHeaders(headersRaw),
-          deep,
         };
         const { status, body: b } = await apiPost('scan/email', payload);
         if (status === 429) { setError('Tages-Quota verbraucht. Bitte morgen erneut.'); return; }
@@ -96,10 +94,6 @@ export default function Scanner({ me }) {
             <label>Body<textarea rows={6} value={body} onChange={(e) => setBody(e.target.value)} /></label>
             <label>Header (optional, eine pro Zeile <code>Header: Wert</code>)
               <textarea rows={3} value={headersRaw} onChange={(e) => setHeadersRaw(e.target.value)} placeholder={'List-Unsubscribe: <https://...>\nList-Unsubscribe-Post: List-Unsubscribe=One-Click'} />
-            </label>
-            <label>
-              <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} />
-              {' '}LLM-Deep-Mode (dauert 15–25 s)
             </label>
           </>
         )}

@@ -19,7 +19,7 @@ use Itdatex\Mailguard\Rules\Engine as RulesEngine;
  *
  * Scope:
  *  - Cron alle 5 min, max BATCH_SIZE pro Run (Default 10)
- *  - Heuristik-only (deep=false); Deep-Mode kann per Setting eingeschaltet werden
+ *  - LLM nur im Score-Band der API und mit Einwilligung (cloud_ok)
  *  - Bei API-Fehler: scan_status='error' (kein Auto-Retry, manuell via Rescan)
  *  - Race-Schutz: optimistic SELECT … UPDATE-Loop mit `scan_status='scanning'` Marker
  */
@@ -75,14 +75,9 @@ final class ScanService {
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE id = %d", $id ), ARRAY_A );
 		if ( ! $row ) { return [ 'ok' => false, 'error' => 'not_found' ]; }
 
-		// Deep-Mode: per-customer Plan-Flag UND globales Setting UND DSGVO-Consent.
-		// Free-Plan-Customer haben llm_enabled=0 → kein Deep-Mode unabhängig vom Setting.
-		// Außerdem: ohne `cloud_consent_at` darf KEIN Cloud-LLM-Call passieren,
-		// auch wenn der Plan llm_enabled=1 hat (Backwards-Safety für Bestands-Customer
-		// nach DB-v11-Migration und bei widerrufener Einwilligung).
+		// Cloud-LLM nur mit Plan-Flag UND DSGVO-Einwilligung (cloud_ok); ohne cloud_consent_at kein LLM-Call.
 		$customer_id = (int) $row['customer_id'];
 		$cloud_ok    = self::cloud_ok( $customer_id );
-		$deep        = $cloud_ok && (int) Settings::get( 'scan_deep', 0 ) === 1;
 		$payload = [
 			'subject'   => (string) $row['subject'],
 			'body'      => (string) $row['body_preview'],
@@ -91,7 +86,6 @@ final class ScanService {
 				'List-Unsubscribe'      => (string) ( $row['list_unsub_raw'] ?? '' ),
 				'List-Unsubscribe-Post' => (string) ( $row['list_unsub_post'] ?? '' ),
 			],
-			'deep'      => $deep,
 			'allow_llm' => $cloud_ok,
 		];
 		$res = Client::scan_email( $payload );

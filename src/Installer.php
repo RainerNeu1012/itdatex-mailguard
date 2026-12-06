@@ -78,7 +78,6 @@ final class Installer {
 			'rate_register_per_hour'       => 5,
 			'antiphish_api_url'            => 'https://mailsec.itdatex.support',
 			'antiphish_api_key'            => '',
-			'scan_deep'                    => 0,
 			'scan_auto_destroy_dangerous'  => 0,
 			'scan_batch_size'              => 10,
 			'manual_scan_quota'            => 50,
