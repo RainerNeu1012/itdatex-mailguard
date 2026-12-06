@@ -347,13 +347,13 @@ function ChronoList({ filter, setFilter, onReload }) {
           {rowFlash.undo && <button className="mg-btn" style={{ flexShrink: 0 }} onClick={() => { setRowFlash(null); rowFlash.undo(); }}>↶ Rückgängig</button>}
         </div>
       )}
-      {loading && <div className="mg-card">Lade …</div>}
+      {loading && data.items.length === 0 && <div className="mg-card">Lade …</div>}
       {!loading && data.items.length === 0 && (
         <div className="mg-card mg-muted">
           Keine Mails. Tipp: erst „↓ Jetzt abholen" klicken, dann zeigen wir hier alles was reinkommt.
         </div>
       )}
-      {!loading && data.items.length > 0 && (() => {
+      {data.items.length > 0 && (() => {
         // Clientseitige Filter: quarantinierte und blockierte Absender werden
         // per Default versteckt. Der /inbox/messages-Endpoint liefert sie
         // weiterhin mit, wir blenden nur die Anzeige aus.
@@ -801,13 +801,13 @@ function SenderList({ filter, setFilter, onReload }) {
           {senderFlash.undo && <button className="mg-btn" style={{ flexShrink: 0 }} onClick={() => { setSenderFlash(null); senderFlash.undo(); }}>↶ Rückgängig</button>}
         </div>
       )}
-      {loading && <div className="mg-card">Lade …</div>}
+      {loading && data.items.length === 0 && <div className="mg-card">Lade …</div>}
       {!loading && data.items.length === 0 && (
         <div className="mg-card mg-muted">
           Keine Absender gefunden — noch keine Mails abgeholt oder Filter zu eng.
         </div>
       )}
-      {!loading && data.items.length > 0 && (
+      {data.items.length > 0 && (
         <div className="mg-stack">
           {data.items.map((s) => {
             const g = groups[s.from_addr] || {};
@@ -1108,12 +1108,12 @@ function SenderCard({ sender, group, busy, onToggle, onUnsub, onPurgeAll, onBloc
 
       {group.expanded && (
         <div className="mg-sender__list">
-          {group.loading && <div className="mg-muted">Lade Mails …</div>}
+          {group.loading && !group.items?.length && <div className="mg-muted">Lade Mails …</div>}
           {group.error && <div className="mg-error">{group.error}</div>}
           {!group.loading && group.items && group.items.length === 0 && (
             <div className="mg-muted">Keine Mails zu diesem Absender.</div>
           )}
-          {!group.loading && group.items && group.items.map((m) => renderRow(m))}
+          {group.items && group.items.map((m) => renderRow(m))}
         </div>
       )}
     </div>
