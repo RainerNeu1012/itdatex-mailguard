@@ -73,7 +73,7 @@ export default function Plan({ me, reloadMe }) {
         <div style={{background:'var(--mg-surface-2)',border:'1px solid var(--mg-border)',borderRadius:'8px',padding:'1.25rem 1.5rem',marginBottom:'1.25rem'}}>
           <p style={{margin:'0 0 0.4rem',fontWeight:600}}>KI-Tiefenanalyse (Ollama Inc. und Anthropic, USA)</p>
           <p style={{margin:'0 0 0.75rem',color:'var(--mg-muted)',fontSize:'1rem'}}>
-            Subject + Body verdächtiger Mails (Heuristik-Score 30–69, typisch &lt;10 % der Mails) gehen
+            Absendername (nur Anthropic), Absenderadresse, Betreff und Textvorschau (Body) verdächtiger Mails (Heuristik-Score 30–69, typisch &lt;10 % der Mails) gehen
             zur Bewertung an Ollama Inc. (Tiefenanalyse) und an Anthropic, PBC (KI-Zweitmeinung), beide USA.
             Drittlandtransfer auf Grundlage der EU-Standardvertragsklauseln. Für die IMAP-Auto-Erkennung wird nur die Domain an Ollama Inc. übermittelt.
             Details: <a href="https://wp.itdatex.support/datenschutz/#sec-10-2" target="_blank" rel="noopener">Datenschutzerklärung 10.2</a>.

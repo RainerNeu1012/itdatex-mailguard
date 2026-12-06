@@ -220,10 +220,13 @@ final class Auth {
 		}
 		$plan_has_llm   = self::plan_has_llm( (string) ( $row['plan_slug'] ?? 'free' ) );
 		$consent_at     = $row['cloud_consent_at'] ? (string) $row['cloud_consent_at'] : null;
-		// Bestands-Customer mit llm_enabled=1 aber NULL consent_at brauchen einen
-		// Modal-Prompt. Frische Free-/Solo-Pre-LLM-Customer haben plan_has_llm=false
-		// und sollen nicht belästigt werden.
-		$consent_needed = $plan_has_llm && $consent_at === null;
+		// Frische Free-/Solo-Pre-LLM-Customer haben plan_has_llm=false und sollen
+		// nicht belästigt werden. Veralteter Wortlaut zählt nur, wenn der Kunde
+		// nicht in CLOUD_CONSENT_REPROMPT_EXEMPT_IDS steht.
+		$consent_text_outdated = $consent_at !== null
+			&& (string) ( $row['cloud_consent_text_version'] ?? '' ) !== \Itdatex\Mailguard\Installer::CURRENT_CLOUD_CONSENT_VERSION
+			&& ! in_array( (int) $row['id'], \Itdatex\Mailguard\Installer::CLOUD_CONSENT_REPROMPT_EXEMPT_IDS, true );
+		$consent_needed = $plan_has_llm && ( $consent_at === null || $consent_text_outdated );
 		return [
 			'customer_id'      => (int) $row['id'],
 			'email'            => (string) $row['email'],

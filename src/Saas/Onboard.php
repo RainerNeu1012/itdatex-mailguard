@@ -165,7 +165,7 @@ final class Onboard {
       <?php if ( ! empty( $plan['llm_enabled'] ) ): ?>
       <label class="consent">
         <input type="checkbox" name="cloud_consent" required value="1">
-        <span>Ich willige ein, dass für die !tdatex KI-gestützte Phishing-Erkennung Subject und Body verdächtiger E-Mails (Heuristik-Score 30–69, typisch &lt; 10 % der Mails) an Ollama Inc. (USA) zur Tiefenanalyse und an Anthropic, PBC (San Francisco, USA) zur KI-Zweitmeinung (Claude) übermittelt und dort durch KI-Modelle bewertet werden. Ich wurde in der <a href="https://wp.itdatex.support/datenschutz/#sec-10-2" target="_blank" rel="noopener">Datenschutzerklärung Abschnitt 10.2</a> über die Einzelheiten informiert. Die Übermittlung in das Drittland USA erfolgt auf Grundlage der EU-Standardvertragsklauseln (SCC, Modul 2) gemäß Art.&nbsp;46 Abs.&nbsp;2 lit.&nbsp;c DSGVO. Widerruflich jederzeit im Portal unter „Plan".</span>
+        <span>Ich willige ein, dass für die !tdatex KI-gestützte Phishing-Erkennung Absendername (nur an Anthropic), Absenderadresse, Betreff und Textvorschau (Body) verdächtiger E-Mails (Heuristik-Score 30–69, typisch &lt; 10 % der Mails) an Ollama Inc. (USA) zur Tiefenanalyse und an Anthropic, PBC (San Francisco, USA) zur KI-Zweitmeinung (Claude) übermittelt und dort durch KI-Modelle bewertet werden. Ich wurde in der <a href="https://wp.itdatex.support/datenschutz/#sec-10-2" target="_blank" rel="noopener">Datenschutzerklärung Abschnitt 10.2</a> über die Einzelheiten informiert. Die Übermittlung in das Drittland USA erfolgt auf Grundlage der EU-Standardvertragsklauseln (SCC, Modul 2) gemäß Art.&nbsp;46 Abs.&nbsp;2 lit.&nbsp;c DSGVO. Widerruflich jederzeit im Portal unter „Plan".</span>
       </label>
       <?php endif; ?>
 
