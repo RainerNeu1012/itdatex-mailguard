@@ -15,7 +15,7 @@ final class Mailer {
 	public static function send_verification( string $email, string $token ) : bool {
 		$url_web = self::portal_url( 'verify-email?token=' . rawurlencode( $token ) );
 		$url_app = self::app_deep_link( 'verify', $token );
-		$subject = sprintf( __( '[%s] Bitte E-Mail-Adresse bestaetigen', 'itdatex-mailguard' ), get_bloginfo( 'name' ) );
+		$subject = sprintf( __( '[%s] Bitte E-Mail-Adresse bestaetigen', 'itdatex-mailguard' ), 'MailGuard' );
 		$text = sprintf(
 			__( "Willkommen bei MailGuard!\n\nBitte bestaetige deine E-Mail-Adresse mit einem der folgenden Links (gueltig 24 Stunden):\n\nIn der MailGuard-Desktop-App (falls installiert — meldet dich direkt an):\n%s\n\nOder im Browser:\n%s\n\nFalls du diese Registrierung nicht angefordert hast, ignoriere diese Mail.", 'itdatex-mailguard' ),
 			$url_app,
@@ -86,7 +86,7 @@ final class Mailer {
 		$lines[] = '';
 		$lines[] = __( 'Fragen? Antworte einfach auf diese Mail.', 'itdatex-mailguard' );
 
-		$subject = sprintf( __( '[%s] Willkommen — dein MailGuard ist bereit', 'itdatex-mailguard' ), get_bloginfo( 'name' ) );
+		$subject = sprintf( __( '[%s] Willkommen — dein MailGuard ist bereit', 'itdatex-mailguard' ), 'MailGuard' );
 		$text = implode( "\n", $lines );
 
 		$cta = [ 'label' => 'Zum Portal', 'url' => $portal ];
@@ -146,7 +146,7 @@ final class Mailer {
 	}
 
 	public static function send_2fa_reset( string $email, string $code ) : bool {
-		$subject = sprintf( __( '[%s] Zwei-Faktor-Reset — Code', 'itdatex-mailguard' ), get_bloginfo( 'name' ) );
+		$subject = sprintf( __( '[%s] Zwei-Faktor-Reset — Code', 'itdatex-mailguard' ), 'MailGuard' );
 		$text = sprintf(
 			__( "Du hast einen 2FA-Reset angefordert.\n\nDein Einmal-Code (gueltig 15 Minuten):\n\n  %s\n\nGib den Code im Login-Fenster unter \"2FA verloren?\" ein. Nach Bestaetigung wird die Zwei-Faktor-Authentifizierung entfernt und du kannst dich wieder nur mit Email + Passwort anmelden.\n\nFalls du das nicht warst, ignoriere diese Mail — dein 2FA bleibt aktiv.", 'itdatex-mailguard' ),
 			$code
@@ -169,7 +169,7 @@ final class Mailer {
 	public static function send_password_reset( string $email, string $token ) : bool {
 		$url_web = self::portal_url( 'reset-password?token=' . rawurlencode( $token ) );
 		$url_app = self::app_deep_link( 'reset', $token );
-		$subject = sprintf( __( '[%s] Passwort zuruecksetzen', 'itdatex-mailguard' ), get_bloginfo( 'name' ) );
+		$subject = sprintf( __( '[%s] Passwort zuruecksetzen', 'itdatex-mailguard' ), 'MailGuard' );
 		$text = sprintf(
 			__( "Du hast ein neues Passwort angefordert.\n\nDu hast 60 Minuten Zeit — waehle einen der Wege:\n\nDirekt in der MailGuard-Desktop-App (falls installiert):\n%s\n\nOder im Browser:\n%s\n\nFalls du das nicht warst, ignoriere diese Mail — dein bisheriges Passwort bleibt gueltig.", 'itdatex-mailguard' ),
 			$url_app,

@@ -52,8 +52,9 @@ final class Auth {
 			return [ 'ok' => false, 'error' => 'create_failed' ];
 		}
 
-		if ( $require_verif ) {
-			Mailer::send_verification( $email, $verif_token );
+		if ( $require_verif && ! Mailer::send_verification( $email, $verif_token ) ) {
+			Account::purge( $id );
+			return [ 'ok' => false, 'error' => 'mail_failed' ];
 		}
 
 		return [
