@@ -239,6 +239,14 @@ final class ScanService {
 			}
 		}
 
+		if ( ! $override && ! empty( $row['from_addr'] ) ) {
+			$crowd = CrowdDomains::signal_for( (string) $row['from_addr'] );
+			if ( $crowd ) {
+				$reasons[] = $crowd;
+				$score    += $crowd['score'];
+			}
+		}
+
 		// === Zusatz-Signals (v0.71): Display-Name-Spoof, Homograph, Auth-Headers, URLhaus ===
 		// Werden hinter Rules-Override + DNS + Safe-Browsing gelegt, damit Blacklist-
 		// Hits zuerst gewinnen und wir die Signals nicht doppelt gegen bereits

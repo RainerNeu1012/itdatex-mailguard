@@ -126,12 +126,25 @@ final class Rule {
 			}
 		}
 
+		if ( $kind === 'blacklist' && in_array( $type, [ 'from_addr', 'from_domain' ], true ) ) {
+			\Itdatex\Mailguard\Antiphish\CrowdDomains::record_blacklist( $customer_id, $pattern_cut );
+		}
+
 		return [ 'ok' => true, 'id' => $new_id ];
 	}
 
 	public static function delete( int $id, int $customer_id ) : bool {
 		global $wpdb;
-		return (bool) $wpdb->delete( self::table(), [ 'id' => $id, 'customer_id' => $customer_id ] );
+		$row = $wpdb->get_row( $wpdb->prepare(
+			'SELECT kind, match_type, pattern FROM ' . self::table() . ' WHERE id = %d AND customer_id = %d',
+			$id,
+			$customer_id
+		), ARRAY_A );
+		$deleted = (bool) $wpdb->delete( self::table(), [ 'id' => $id, 'customer_id' => $customer_id ] );
+		if ( $deleted && $row && $row['kind'] === 'blacklist' && in_array( $row['match_type'], [ 'from_addr', 'from_domain' ], true ) ) {
+			\Itdatex\Mailguard\Antiphish\CrowdDomains::forget( $customer_id, (string) $row['pattern'] );
+		}
+		return $deleted;
 	}
 
 	public static function public_view( array $row ) : array {

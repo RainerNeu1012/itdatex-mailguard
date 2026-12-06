@@ -7,7 +7,7 @@ final class Installer {
 
 	public const OPTION_SETTINGS  = 'itdatex_mailguard_settings';
 	public const OPTION_DB_VERSION = 'itdatex_mailguard_db_version';
-	public const CURRENT_DB_VERSION = 39;
+	public const CURRENT_DB_VERSION = 40;
 
 	// Versions-String der aktuellen Cloud-Consent-Texts. Bei jeder
 	// Wortlaut-Änderung hochzählen — neue Consent-Erteilungen werden mit dem
@@ -43,6 +43,7 @@ final class Installer {
 	public const TABLE_AUDIT_LOG            = 'mg_audit_log';
 	public const TABLE_TRUSTED_DEVICES      = 'mg_trusted_devices';
 	public const TABLE_WEBAUTHN_CREDENTIALS = 'mg_webauthn_credentials';
+	public const TABLE_CROWD_DOMAINS        = 'mg_crowd_domains';
 
 	public const CRON_UNDO_EXPIRY_HOOK = 'itdatex_mailguard_undo_expiry_check';
 
@@ -671,6 +672,16 @@ final class Installer {
 			KEY idx_customer (customer_id)
 		) {$charset};";
 
+		// Nur Domain + Kunden-ID, nie Adressen oder Inhalte (siehe Antiphish/CrowdDomains.php).
+		$t_crowd = $wpdb->prefix . self::TABLE_CROWD_DOMAINS;
+		$sql_crowd = "CREATE TABLE {$t_crowd} (
+			domain VARCHAR(190) NOT NULL,
+			customer_id BIGINT UNSIGNED NOT NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY (domain, customer_id),
+			KEY idx_customer (customer_id)
+		) {$charset};";
+
 		// Audit-Log: Sensitive-Action-Protokoll. Pro Event eine Zeile. customer_id NULL
 		// bei System-Events (z.B. cron-failed). severity steuert UI-Farbe.
 		$t_audit = $wpdb->prefix . self::TABLE_AUDIT_LOG;
@@ -713,6 +724,7 @@ final class Installer {
 		dbDelta( $sql_audit );
 		dbDelta( $sql_trust_dev );
 		dbDelta( $sql_webauthn );
+		dbDelta( $sql_crowd );
 
 		// One-shot Migration: aus jedem bestehenden Account einen Folder-Eintrag
 		// erzeugen. Nur wenn die Folder-Tabelle leer ist UND mind. ein Account
@@ -888,7 +900,7 @@ final class Installer {
 			self::TABLE_WEB_SESSIONS, self::TABLE_ATTACHMENTS, self::TABLE_NOTIFICATIONS,
 			self::TABLE_ERADICATE_DOMAINS, self::TABLE_SENDER_TRUST,
 			self::TABLE_LLM_FEEDBACK, self::TABLE_BLOCKED_TLDS, self::TABLE_CONTENT_BLOCKS,
-			self::TABLE_POSTBOX_RULES,
+			self::TABLE_POSTBOX_RULES, self::TABLE_CROWD_DOMAINS,
 			self::TABLE_SHARED_RULES, self::TABLE_SHARED_RULE_OPTOUTS,
 		];
 		$missing = [];

@@ -215,6 +215,7 @@ final class Account {
 		$wpdb->delete( $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_UNSUBS,        [ 'customer_id' => $id ] );
 		$wpdb->delete( $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_MESSAGES,      [ 'customer_id' => $id ] );
 		$wpdb->delete( $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_IMAP_ACCOUNTS, [ 'customer_id' => $id ] );
+		\Itdatex\Mailguard\Antiphish\CrowdDomains::purge_customer( $id );
 		$wpdb->delete( self::table(), [ 'id' => $id ] );
 		delete_transient( 'itdatex_mg_quota_' . $id );
 	}
