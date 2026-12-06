@@ -56,6 +56,19 @@ final class ScanService {
 		return [ 'scanned' => $ok, 'errors' => $err ];
 	}
 
+	/**
+	 * Cloud-LLM nur mit Plan-Flag UND DSGVO-Einwilligung. Ohne `cloud_consent_at`
+	 * darf kein Mailinhalt an einen Cloud-LLM gehen, auch wenn der Plan es erlaubt.
+	 */
+	public static function cloud_ok( int $customer_id ) : bool {
+		global $wpdb;
+		$cust = $wpdb->get_row( $wpdb->prepare(
+			'SELECT llm_enabled, cloud_consent_at FROM ' . $wpdb->prefix . 'mg_customers WHERE id = %d',
+			$customer_id
+		), ARRAY_A );
+		return (int) ( $cust['llm_enabled'] ?? 0 ) === 1 && ! empty( $cust['cloud_consent_at'] );
+	}
+
 	public static function scan_message( int $id ) : array {
 		global $wpdb;
 		$t = $wpdb->prefix . Installer::TABLE_MESSAGES;
@@ -68,14 +81,8 @@ final class ScanService {
 		// auch wenn der Plan llm_enabled=1 hat (Backwards-Safety für Bestands-Customer
 		// nach DB-v11-Migration und bei widerrufener Einwilligung).
 		$customer_id = (int) $row['customer_id'];
-		$cust = $wpdb->get_row( $wpdb->prepare(
-			'SELECT llm_enabled, cloud_consent_at FROM ' . $wpdb->prefix . 'mg_customers WHERE id = %d',
-			$customer_id
-		), ARRAY_A );
-		$customer_llm   = (int) ( $cust['llm_enabled'] ?? 0 );
-		$has_consent    = ! empty( $cust['cloud_consent_at'] );
-		$cloud_ok       = $customer_llm === 1 && $has_consent;
-		$deep = $cloud_ok && (int) Settings::get( 'scan_deep', 0 ) === 1;
+		$cloud_ok    = self::cloud_ok( $customer_id );
+		$deep        = $cloud_ok && (int) Settings::get( 'scan_deep', 0 ) === 1;
 		$payload = [
 			'subject'   => (string) $row['subject'],
 			'body'      => (string) $row['body_preview'],
@@ -85,6 +92,7 @@ final class ScanService {
 				'List-Unsubscribe-Post' => (string) ( $row['list_unsub_post'] ?? '' ),
 			],
 			'deep'      => $deep,
+			'allow_llm' => $cloud_ok,
 		];
 		$res = Client::scan_email( $payload );
 

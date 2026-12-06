@@ -144,6 +144,7 @@ final class UnsubService {
 			return [ 'ok' => false, 'error' => 'no_option_picked' ];
 		}
 
+		$cloud_ok    = ScanService::cloud_ok( $customer_id );
 		$attempts    = [];
 		$last_option = null;
 		$last_api    = null;
@@ -152,7 +153,7 @@ final class UnsubService {
 
 		foreach ( $candidates as $option ) {
 			$payload = [
-				'email'  => self::email_payload( $row ),
+				'email'  => self::email_payload( $row ) + [ 'allow_llm' => $cloud_ok ],
 				'option' => $option,
 			];
 			// Retry nur für http one-click (RFC 8058 idempotent) und plain http GET-Fallback.

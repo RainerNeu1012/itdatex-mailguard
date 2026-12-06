@@ -1604,12 +1604,14 @@ final class Controller {
 	public static function manual_scan_email( WP_REST_Request $req ) {
 		$cid = self::require_customer();
 		if ( is_wp_error( $cid ) ) { return $cid; }
-		$json    = (array) $req->get_json_params();
+		$json      = (array) $req->get_json_params();
+		$cloud_ok  = ScanService::cloud_ok( $cid );
 		$payload = [
 			'subject'   => (string) ( $json['subject'] ?? '' ),
 			'body'      => (string) ( $json['body'] ?? '' ),
 			'from_addr' => isset( $json['from_addr'] ) && $json['from_addr'] !== '' ? (string) $json['from_addr'] : null,
-			'deep'      => ! empty( $json['deep'] ),
+			'deep'      => $cloud_ok && ! empty( $json['deep'] ),
+			'allow_llm' => $cloud_ok,
 		];
 		if ( isset( $json['headers'] ) && is_array( $json['headers'] ) ) {
 			$h = [];
