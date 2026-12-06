@@ -82,23 +82,26 @@ export default function Actions({ me }) {
               const canUndo = a.action === 'quarantine' && a.undo_available;
               const tag = ACTION_TAG[a.action] || a.action.toUpperCase();
               return (
-                <HairlineRow key={a.id} variant="log">
-                  <span className="mg-dash__row-time mg-mono">{fmtShortTime(a.created_at, now)}</span>
-                  <span className={'mg-dash__action-tag mg-dash__action-tag--' + a.action}>{tag}</span>
-                  <span className="mg-dash__row-label mg-mono mg-dash__row-label--mono">{a.from_addr_snap || '—'}</span>
-                  <span className="mg-dash__row-sub">{a.subject_snap || <em style={{ opacity: 0.5 }}>(ohne Subject)</em>}</span>
-                  {a.verdict_score_snap !== null && (
-                    <span className={'mg-dash__row-tag mg-mono mg-dash__verdict-' + (a.verdict_snap || 'clean')}>
-                      {(a.verdict_snap || '').toUpperCase()} · {a.verdict_score_snap}
-                    </span>
-                  )}
-                  {a.actor === 'auto' && <span className="mg-dash__row-tag mg-mono">AUTO</span>}
-                  {canUndo && (
-                    <button className="mg-btn" style={{ fontSize: '0.75rem', padding: '0.3rem 0.7rem' }} disabled={!!busy[a.id]} onClick={() => undo(a.id)}>
-                      {busy[a.id] ? '…' : '↶ UNDO'}
-                    </button>
-                  )}
-                </HairlineRow>
+                <React.Fragment key={a.id}>
+                  <HairlineRow variant="log">
+                    <span className="mg-dash__row-time mg-mono">{fmtShortTime(a.created_at, now)}</span>
+                    <span className={'mg-dash__action-tag mg-dash__action-tag--' + a.action}>{tag}</span>
+                    <span className="mg-dash__row-label mg-mono mg-dash__row-label--mono">{a.from_addr_snap || '—'}</span>
+                    <span className="mg-dash__row-sub">{a.subject_snap || <em style={{ opacity: 0.5 }}>(ohne Subject)</em>}</span>
+                    {a.verdict_score_snap !== null && (
+                      <span className={'mg-dash__row-tag mg-mono mg-dash__verdict-' + (a.verdict_snap || 'clean')}>
+                        {(a.verdict_snap || '').toUpperCase()} · {a.verdict_score_snap}
+                      </span>
+                    )}
+                    {a.actor === 'auto' && <span className="mg-dash__row-tag mg-mono">AUTO</span>}
+                    {canUndo && (
+                      <button className="mg-btn" style={{ fontSize: '0.75rem', padding: '0.3rem 0.7rem' }} disabled={!!busy[a.id]} onClick={() => undo(a.id)}>
+                        {busy[a.id] ? '…' : '↶ UNDO'}
+                      </button>
+                    )}
+                  </HairlineRow>
+                  {a.action === 'quarantine' && <QuarantineDetail a={a} />}
+                </React.Fragment>
               );
             })}
           </HairlineList>
@@ -113,6 +116,24 @@ export default function Actions({ me }) {
         </div>
       )}
     </PageShell>
+  );
+}
+
+function QuarantineDetail({ a }) {
+  const reasons = (Array.isArray(a.scan_reasons) ? a.scan_reasons : [])
+    .map((r) => (typeof r === 'string' ? r : (r && (r.description || r.rule)) || ''))
+    .filter(Boolean);
+  const count = Number(a.quarantine_domain_count) || 0;
+  return (
+    <HairlineRow variant="detail">
+      <span className="mg-dash__row-detail">
+        {a.body_preview && <span className="mg-dash__row-detail-line">{a.body_preview}</span>}
+        {reasons.length > 0 && <span className="mg-dash__row-detail-line">Grund: {reasons.join(' · ')}</span>}
+        {a.from_domain && count > 0 && (
+          <span className="mg-dash__row-detail-line">Absender-Domain @{a.from_domain}: {count}× in Quarantäne (inkl. diese)</span>
+        )}
+      </span>
+    </HairlineRow>
   );
 }
 

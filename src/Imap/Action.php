@@ -72,12 +72,77 @@ final class Action {
 			$count_args
 		) );
 		return [
-			'items'          => array_map( [ __CLASS__, 'public_view' ], $rows ?: [] ),
+			'items'          => self::enrich_items( $customer_id, array_map( [ __CLASS__, 'public_view' ], $rows ?: [] ) ),
 			'total'          => $total,
 			'page'           => $page,
 			'per_page'       => $per_page,
 			'retention_days' => $retention_days > 0 ? $retention_days : null,
 		];
+	}
+
+	public static function domain_of( string $addr ) : string {
+		$pos = strrpos( $addr, '@' );
+		return $pos === false ? '' : strtolower( substr( $addr, $pos + 1 ) );
+	}
+
+	/**
+	 * Anzahl Quarantäne-Aktionen je Absender-Domain (inkl. wiederhergestellter, ohne fehlgeschlagene).
+	 *
+	 * @param string[] $domains
+	 * @return array<string,int>
+	 */
+	public static function quarantine_domain_counts( int $customer_id, array $domains ) : array {
+		global $wpdb;
+		$domains = array_values( array_unique( array_filter( $domains, static fn( $d ) => $d !== '' ) ) );
+		if ( ! $domains ) {
+			return [];
+		}
+		$ph   = implode( ',', array_fill( 0, count( $domains ), '%s' ) );
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			'SELECT LOWER(SUBSTRING_INDEX(from_addr_snap, \'@\', -1)) AS d, COUNT(*) AS c FROM ' . self::table()
+			. " WHERE customer_id = %d AND action = %s AND status IN ('done','undone')"
+			. " AND LOWER(SUBSTRING_INDEX(from_addr_snap, '@', -1)) IN ({$ph}) GROUP BY d",
+			array_merge( [ $customer_id, self::ACTION_QUARANTINE ], $domains )
+		), ARRAY_A );
+		$counts = [];
+		foreach ( $rows ?: [] as $r ) {
+			$counts[ (string) $r['d'] ] = (int) $r['c'];
+		}
+		return $counts;
+	}
+
+	private static function enrich_items( int $customer_id, array $items ) : array {
+		global $wpdb;
+		if ( ! $items ) {
+			return $items;
+		}
+
+		$message_ids = array_values( array_unique( array_filter( array_map( static fn( $i ) => (int) $i['message_id'], $items ) ) ) );
+		$messages    = [];
+		if ( $message_ids ) {
+			$ph   = implode( ',', array_fill( 0, count( $message_ids ), '%d' ) );
+			$rows = $wpdb->get_results( $wpdb->prepare(
+				'SELECT id, scan_reasons, body_preview FROM ' . Message::table() . " WHERE customer_id = %d AND id IN ({$ph})",
+				array_merge( [ $customer_id ], $message_ids )
+			), ARRAY_A );
+			foreach ( $rows ?: [] as $r ) {
+				$messages[ (int) $r['id'] ] = $r;
+			}
+		}
+
+		$counts = self::quarantine_domain_counts( $customer_id, array_map( static fn( $i ) => self::domain_of( $i['from_addr_snap'] ), $items ) );
+
+		foreach ( $items as $idx => $item ) {
+			$msg     = $messages[ $item['message_id'] ] ?? null;
+			$reasons = $msg && $msg['scan_reasons'] ? json_decode( (string) $msg['scan_reasons'], true ) : null;
+			$domain  = self::domain_of( $item['from_addr_snap'] );
+
+			$items[ $idx ]['scan_reasons']           = is_array( $reasons ) ? $reasons : [];
+			$items[ $idx ]['body_preview']           = $msg ? (string) $msg['body_preview'] : '';
+			$items[ $idx ]['from_domain']            = $domain;
+			$items[ $idx ]['quarantine_domain_count'] = $counts[ $domain ] ?? 0;
+		}
+		return $items;
 	}
 
 	public static function create( array $data ) : int {

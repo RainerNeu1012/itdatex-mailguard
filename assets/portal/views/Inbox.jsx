@@ -1453,6 +1453,7 @@ function Row({ m, expanded, busy, whitelisted, suggestion, onDismissSuggestion, 
           {whitelisted && <span className="mg-pill mg-pill--ok" style={{ marginLeft: 6 }} title="Absender ist als sicher eingetragen">✓ sicher</span>}
         </div>
         <div className="mg-mail__subject">{m.subject || '(kein Subject)'}</div>
+        {quarantined && <QuarantineSummary m={m} />}
         <div className="mg-mail__meta">
           <VerdictBadge verdict={m.scan_verdict} score={m.scan_score} status={m.scan_status} />
           {quarantined && <span className="mg-pill mg-pill--muted" title="In Quarantäne verschoben">🛡 Quarantäne</span>}
@@ -1685,6 +1686,23 @@ function AttachmentList({ messageId }) {
 // LLM-Reasoning gross und lesbar in der aufgeklappten Row + Feedback-
 // Buttons fuer spaeteres Modell-Feintuning. Portal-Pendant zur
 // LlmReasoningCard in der App-MessageDetail.
+function QuarantineSummary({ m }) {
+  const reasons = (Array.isArray(m.scan_reasons) ? m.scan_reasons : [])
+    .map((r) => (typeof r === 'string' ? r : (r && (r.description || r.rule)) || ''))
+    .filter(Boolean);
+  const domain = (m.from_addr || '').split('@')[1] || '';
+  const count = Number(m.quarantine_domain_count) || 0;
+  return (
+    <div className="mg-muted mg-tiny" style={{ marginTop: 4 }}>
+      <div>
+        🛡 In Quarantäne
+        {domain && count > 0 && <> · von @{domain} bereits {count}× in Quarantäne</>}
+      </div>
+      {reasons.length > 0 && <div title={reasons.join(' | ')}>Grund: {reasons.join(' · ')}</div>}
+    </div>
+  );
+}
+
 function LlmReasoningInline({ reasons, messageId, score }) {
   const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState(false);

@@ -1667,6 +1667,9 @@ body::before {
 /* ------- Activity-Log-Row ------- */
 .mg-dash__list--log { font-size: 0.85rem; }
 .mg-dash__row--log  { gap: 0.75rem; }
+.mg-dash__row--detail { padding: 0 0.5rem 0.9rem 2.2rem; }
+.mg-dash__row-detail { display: flex; flex-direction: column; gap: 0.2rem; flex: 1 1 auto; min-width: 0; color: var(--mg-muted); font-size: 0.78rem; }
+.mg-dash__row-detail-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-dash__row-time {
   color: var(--mg-subtle);
   font-size: 0.72rem;

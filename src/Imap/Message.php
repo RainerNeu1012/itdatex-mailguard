@@ -73,6 +73,19 @@ final class Message {
 
 		$items = array_map( [ __CLASS__, 'public_view' ], $rows ?: [] );
 
+		$quarantined_domains = [];
+		foreach ( $items as $it ) {
+			if ( $it['quarantine_action_id'] !== null ) {
+				$quarantined_domains[] = Action::domain_of( $it['from_addr'] );
+			}
+		}
+		$quarantine_counts = Action::quarantine_domain_counts( $customer_id, $quarantined_domains );
+		foreach ( $items as $idx => $it ) {
+			$items[ $idx ]['quarantine_domain_count'] = $it['quarantine_action_id'] !== null
+				? ( $quarantine_counts[ Action::domain_of( $it['from_addr'] ) ] ?? 0 )
+				: null;
+		}
+
 		// "Bereits abgemeldet"-Marker: pro from_addr der Seite einmal in mg_unsubs
 		// nachschauen, ob ein erfolgreicher Unsub existiert. Eine Query, kein
 		// N+1, customer-scoped.
@@ -251,6 +264,7 @@ final class Message {
 			'scan_reasons'     => is_array( $reasons ) ? $reasons : [],
 			'scanned_at'       => $row['scanned_at'] ?: null,
 			'sender_unsubscribed'  => false,  // wird in list_for_customer angereichert
+			'quarantine_domain_count' => null,  // wird in list_for_customer angereichert
 			'quarantine_action_id' => isset( $row['quarantine_action_id'] ) && $row['quarantine_action_id'] !== null
 				? (int) $row['quarantine_action_id'] : null,
 		];
