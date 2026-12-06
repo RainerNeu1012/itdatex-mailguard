@@ -25,8 +25,12 @@ final class Token {
 			'exp' => $expires_at,
 			'jti' => bin2hex( random_bytes( 8 ) ),
 		];
+		$key = self::session_key();
+		if ( $key === null ) {
+			throw new \RuntimeException( 'AUTH_KEY/SECURE_AUTH_KEY fehlen in wp-config.php.' );
+		}
 		$body = self::b64url( (string) wp_json_encode( $payload ) );
-		$sig  = self::b64url( hash_hmac( 'sha256', $body, self::session_key(), true ) );
+		$sig  = self::b64url( hash_hmac( 'sha256', $body, $key, true ) );
 		return $body . '.' . $sig;
 	}
 
@@ -35,8 +39,12 @@ final class Token {
 		if ( count( $parts ) !== 2 ) {
 			return null;
 		}
+		$key = self::session_key();
+		if ( $key === null ) {
+			return null;
+		}
 		[ $body, $sig ] = $parts;
-		$expected = self::b64url( hash_hmac( 'sha256', $body, self::session_key(), true ) );
+		$expected = self::b64url( hash_hmac( 'sha256', $body, $key, true ) );
 		if ( ! hash_equals( $expected, $sig ) ) {
 			return null;
 		}
@@ -103,12 +111,12 @@ final class Token {
 		return is_array( $bl ) ? $bl : [];
 	}
 
-	private static function session_key() : string {
+	private static function session_key() : ?string {
 		$salt = '';
 		if ( defined( 'AUTH_KEY' ) )        { $salt .= AUTH_KEY; }
 		if ( defined( 'SECURE_AUTH_KEY' ) ) { $salt .= SECURE_AUTH_KEY; }
 		if ( $salt === '' ) {
-			$salt = 'itdatex-mailguard-fallback';
+			return null;
 		}
 		return hash( 'sha256', 'itdatex-mailguard|session|' . $salt, true );
 	}
