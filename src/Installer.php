@@ -12,7 +12,7 @@ final class Installer {
 	// Versions-String der aktuellen Cloud-Consent-Texts. Bei jeder
 	// Wortlaut-Änderung hochzählen — neue Consent-Erteilungen werden mit dem
 	// dann aktuellen String festgeschrieben (cloud_consent_text_version).
-	public const CURRENT_CLOUD_CONSENT_VERSION = 'v1-2026-06-29';
+	public const CURRENT_CLOUD_CONSENT_VERSION = 'v2-2026-12-05';
 
 	// Minimal-Schwelle für Auto-Quarantäne — unter diesem Score lässt die UI/REST
 	// keine Konfiguration zu. 60 entspricht dem Übergang clean→suspicious aus

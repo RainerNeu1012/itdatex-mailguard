@@ -52,9 +52,11 @@ Der Free-Plan hat keine Cloud-Analyse.
    wenn der Plan technisch `llm_enabled => true` sagt.
 4. **Plan.jsx Toggle:** On/Off-Schalter über `POST /itdatex-mailguard/v1/me/cloud-consent`
    (setzt/zieht `cloud_consent_at` zurück; Aus = `llm_enabled` synchron auf 0).
-5. **Bestands-Kunden:** beim ersten Login nach Deploy einen einmaligen Dialog
-   einblenden, der den Consent-Text zeigt und die Checkbox verlangt. Bis dahin
-   `llm_enabled` im Code auf 0 zwingen (Backwards-Safety).
+5. **Bestands-Kunden:** Für Einzelfälle, die vor dem Consent-Text-Update vom
+   2026-12-05 eingewilligt haben und dessen Weitergeltung ausdrücklich geprüft
+   wurde, ist kein erneuter Dialog vorgesehen. Für alle übrigen Bestandskunden ist
+   das Vorgehen offen. Ohne `cloud_consent_at` läuft keine Cloud-Analyse; das
+   erzwingt `ScanService::scan_message()`.
 6. **Auditierbarkeit:** zusätzliche Spalte `cloud_consent_text_version
    VARCHAR(20)` mitloggen, damit bei späteren Text-Änderungen klar bleibt,
    welcher Wortlaut Zustimmungsgrundlage war.
