@@ -11,6 +11,8 @@ use Itdatex\Mailguard\Installer;
  */
 final class Account {
 
+	public const CONSENT_DECLINED = 'declined';
+
 	public static function table() : string {
 		global $wpdb;
 		return $wpdb->prefix . Installer::TABLE_CUSTOMERS;
@@ -158,13 +160,14 @@ final class Account {
 	/**
 	 * Widerruft die Cloud-LLM-Einwilligung mit Wirkung für die Zukunft.
 	 * llm_enabled wird automatisch auf 0 gesetzt — sonst würde der nächste
-	 * Scan trotz Widerruf noch in die Cloud gehen.
+	 * Scan trotz Widerruf noch in die Cloud gehen. Die Version wird auf
+	 * CONSENT_DECLINED gesetzt, damit die Abfrage nicht sofort wieder erscheint.
 	 */
 	public static function revoke_cloud_consent( int $id ) : void {
 		global $wpdb;
 		$wpdb->update( self::table(), [
 			'cloud_consent_at'           => null,
-			'cloud_consent_text_version' => null,
+			'cloud_consent_text_version' => self::CONSENT_DECLINED,
 			'llm_enabled'                => 0,
 		], [ 'id' => $id ], [ '%s', '%s', '%d' ], [ '%d' ] );
 	}

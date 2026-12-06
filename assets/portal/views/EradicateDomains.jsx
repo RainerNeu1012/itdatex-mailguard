@@ -125,7 +125,7 @@ function DomainsList() {
         confirm: 'VERNICHTEN',
       });
       if (status >= 400 || !body?.ok) {
-        alert('Verlauf-Loeschen fehlgeschlagen: ' + (body?.message || body?.error || ('HTTP ' + status)));
+        alert('Verlauf-Loeschen hat nicht geklappt: ' + (body?.message || body?.error || ('HTTP ' + status)));
         return;
       }
       const pr = body.purge || {};
@@ -147,7 +147,7 @@ function DomainsList() {
     try {
       const { status, body } = await apiDelete(`me/eradicate-domains/${id}`);
       if (status >= 400) {
-        alert('Löschen fehlgeschlagen: ' + (body?.message || body?.error || ('HTTP ' + status)));
+        alert('Löschen hat nicht geklappt: ' + (body?.message || body?.error || ('HTTP ' + status)));
         return;
       }
       load();
@@ -457,7 +457,7 @@ function TldsList() {
     setBusy((b) => ({ ...b, [id]: 'del' }));
     try {
       const { status, body } = await apiDelete(`me/blocked-tlds/${id}`);
-      if (status >= 400) { alert('Löschen fehlgeschlagen: HTTP ' + status); return; }
+      if (status >= 400) { alert('Löschen hat nicht geklappt: HTTP ' + status); return; }
       load();
     } finally {
       setBusy((b) => { const n = { ...b }; delete n[id]; return n; });
@@ -680,7 +680,7 @@ function ContentBlocksList() {
     setBusy((b) => ({ ...b, [id]: 'del' }));
     try {
       const { status } = await apiDelete(`me/content-blocks/${id}`);
-      if (status >= 400) { alert('Löschen fehlgeschlagen: HTTP ' + status); return; }
+      if (status >= 400) { alert('Löschen hat nicht geklappt: HTTP ' + status); return; }
       load();
     } finally {
       setBusy((b) => { const n = { ...b }; delete n[id]; return n; });

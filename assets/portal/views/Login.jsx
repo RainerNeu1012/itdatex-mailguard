@@ -263,6 +263,6 @@ function humanError(body, status) {
   if (e === 'email_not_verified')    return 'Bitte zuerst die E-Mail-Adresse bestätigen (Link in der Verification-Mail).';
   if (e === 'account_suspended')     return 'Konto ist gesperrt.';
   if (e === 'rate_limited')          return 'Zu viele Versuche. Bitte einen Moment warten.';
-  if (status === 0)                  return 'Verbindung zum Server fehlgeschlagen.';
-  return 'Fehler bei der Anmeldung (HTTP ' + status + ').';
+  if (status === 0)                  return 'Wir erreichen den Server gerade nicht. Bitte versuch es in einem Moment erneut.';
+  return 'Die Anmeldung hat gerade nicht geklappt. Bitte versuch es erneut. (Code ' + status + ')';
 }

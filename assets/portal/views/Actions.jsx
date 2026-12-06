@@ -72,7 +72,7 @@ export default function Actions({ me }) {
 
         {!loading && data.items.length === 0 && (
           <div className="mg-dash__empty">
-            Noch keine Aktionen protokolliert.
+            Noch keine Aktionen. Sobald MailGuard etwas für dich erledigt, siehst du es hier.
           </div>
         )}
 

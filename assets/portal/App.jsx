@@ -282,32 +282,40 @@ function CloudConsentModal({ onDone }) {
   return (
     <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:9999,padding:'1rem'}}>
       <div className="mg-card" style={{maxWidth:640,width:'100%',margin:0}}>
-        <h2 style={{marginTop:0}}>Einwilligung KI-Tiefenanalyse erforderlich</h2>
+        <h2 style={{marginTop:0}}>Deine Entscheidung zur KI-Tiefenanalyse</h2>
         <p style={{color:'#8b949e'}}>
-          Dein Plan enthält die <strong>KI-Tiefenanalyse</strong>. Für Mails mit Heuristik-Score
-          30–69 (typisch &lt; 10 % der eingehenden Mails) brauchen wir deine Einwilligung, Absendername (nur Anthropic), Absenderadresse, Betreff und
-          Textvorschau (Body) zur KI-Bewertung an <strong>Ollama Inc., USA</strong> (Tiefenanalyse) und an
-          <strong>Anthropic, PBC, USA</strong> (KI-Zweitmeinung) zu übermitteln. Die Übermittlung in
-          die USA erfolgt auf Grundlage der EU-Standardvertragsklauseln (SCC, Modul 2) gemäß
-          Art.&nbsp;46 Abs.&nbsp;2 lit.&nbsp;c DSGVO. Unabhängig davon wird für die automatische
-          IMAP-Erkennung nur die Domain deiner Mail-Adresse an Ollama Inc. übermittelt.
+          Dein Plan enthält die KI-Tiefenanalyse. Sie prüft nur verdächtige Mails genauer
+          (Heuristik-Score 30–69, typisch weniger als 10 % deiner Mails). Ob du zustimmst, entscheidest du selbst.
         </p>
         <p style={{color:'#8b949e'}}>
-          Details siehe <a href="https://wp.itdatex.support/datenschutz/#sec-10-2" target="_blank" rel="noopener">Datenschutzerklärung Abschnitt 10.2</a>.
-          Du kannst die Einwilligung jederzeit unter <em>Plan</em> widerrufen — der Scanner läuft dann
-          ausschließlich mit lokaler Heuristik weiter.
+          <strong>Was übermittelt wird:</strong> Absendername (nur an Anthropic), Absenderadresse,
+          Betreff und Textvorschau (Body) der betroffenen Mail.
+        </p>
+        <p style={{color:'#8b949e'}}>
+          <strong>An wen:</strong> <strong>Ollama Inc., USA</strong> für die Tiefenanalyse und
+          <strong> Anthropic, PBC, USA</strong> für eine KI-Zweitmeinung. Die Übermittlung in die USA
+          erfolgt auf Grundlage der EU-Standardvertragsklauseln (SCC, Modul 2) gemäß
+          Art.&nbsp;46 Abs.&nbsp;2 lit.&nbsp;c DSGVO. Für die automatische IMAP-Erkennung wird außerdem
+          nur die Domain deiner Mail-Adresse an Ollama Inc. übermittelt.
+        </p>
+        <p style={{color:'#8b949e'}}>
+          Wenn du nein sagst, funktioniert MailGuard weiter wie gewohnt. Verdächtige Mails werden dann
+          nur mit der lokalen Heuristik geprüft. Du kannst deine Entscheidung jederzeit unter <em>Plan</em> ändern.
+        </p>
+        <p style={{color:'#8b949e'}}>
+          Details: <a href="https://wp.itdatex.support/datenschutz/#sec-10-2" target="_blank" rel="noopener">Datenschutzerklärung Abschnitt 10.2</a>.
         </p>
         {err && <div className="mg-error" style={{margin:'0.75rem 0'}}>{err}</div>}
         <div style={{display:'flex',gap:'0.5rem',flexWrap:'wrap',marginTop:'1rem'}}>
           <button className="mg-btn mg-btn--primary" disabled={busy} onClick={() => submit(true)}>
-            {busy ? '…' : 'Einwilligung erteilen'}
+            {busy ? '…' : 'Ich stimme zu'}
           </button>
           <button className="mg-btn" disabled={busy} onClick={() => submit(false)}>
-            Ablehnen — nur Heuristik nutzen
+            Nein, nur lokale Prüfung
           </button>
         </div>
         <p className="mg-tiny mg-muted" style={{marginTop:'1rem'}}>
-          Die Rechtmäßigkeit der bis zum Widerruf erfolgten Verarbeitung bleibt unberührt (Art.&nbsp;7 Abs.&nbsp;3 DSGVO).
+          Eine bis zum Widerruf erfolgte Verarbeitung bleibt rechtmäßig (Art.&nbsp;7 Abs.&nbsp;3 DSGVO).
         </p>
       </div>
     </div>

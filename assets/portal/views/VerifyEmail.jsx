@@ -87,5 +87,5 @@ export default function VerifyEmail({ route }) {
 function humanError(body) {
   const e = body && body.error;
   if (e === 'invalid_or_expired_token') return 'Der Bestätigungs-Link ist ungültig oder abgelaufen.';
-  return 'Unbekannter Fehler beim Bestätigen.';
+  return 'Die Bestätigung hat nicht geklappt. Bitte versuch es später noch einmal.';
 }

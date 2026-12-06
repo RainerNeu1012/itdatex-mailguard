@@ -74,7 +74,7 @@ export default function Devices({ me }) {
         {sessions === null && <p className="mg-muted">Lade …</p>}
         {sessions && sessions.length === 0 && (
           <p className="mg-muted">
-            Noch keine Session-Tracking-Einträge. Wenn du dich seit dem letzten Plugin-Update noch nicht neu eingeloggt hast, ist die Liste leer — logg dich einmal aus und wieder ein, damit dein Browser hier auftaucht.
+            Hier erscheinen deine Geräte, sobald du dich angemeldet hast. Falls die Liste noch leer ist, melde dich einmal ab und wieder an.
           </p>
         )}
         {sessions && sessions.length > 0 && (

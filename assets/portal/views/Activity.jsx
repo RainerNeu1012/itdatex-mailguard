@@ -66,7 +66,7 @@ export default function Activity({ me }) {
         {error && <div className="mg-card mg-error">{error}</div>}
         {items === null && <div className="mg-card">Lade …</div>}
         {items && items.length === 0 && (
-          <div className="mg-card mg-muted">Keine Aktivitaet protokolliert.</div>
+          <div className="mg-card mg-muted">Noch keine Aktivitäten. Sobald etwas passiert, siehst du es hier.</div>
         )}
         {items && items.length > 0 && (
           <div className="mg-stack">

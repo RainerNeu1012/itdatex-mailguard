@@ -134,7 +134,7 @@ export default function Accounts({ me }) {
 
       {items && items.length === 0 && (
         <div className="mg-card mg-muted">
-          Noch keine Konten. Leg eins an, um loszulegen.
+          Noch kein Postfach verbunden. Lege ein Konto an, dann prüft MailGuard deine Mails.
         </div>
       )}
 

@@ -96,7 +96,7 @@ function Subscriptions({ accountId }) {
           `Direkt blockieren? Es wird eine Blacklist-Regel angelegt; bestehende Mails bleiben unverändert.`
         )) {
           const { body: b2, status: s2 } = await apiPost('inbox/senders/block', { from_addr });
-          if (s2 !== 200 || !b2.ok)     alert('Blockieren fehlgeschlagen: ' + (b2.error || s2));
+          if (s2 !== 200 || !b2.ok)     alert('Blockieren hat nicht geklappt: ' + (b2.error || s2));
           else if (b2.existed)          alert('ℹ Sender war bereits blockiert.');
           else                          alert('✔ Sender blockiert (Regel angelegt).');
         }
@@ -123,7 +123,7 @@ function Subscriptions({ accountId }) {
     setBusy((b) => ({ ...b, [from_addr]: 'block' }));
     try {
       const { body, status } = await apiPost('inbox/senders/block', { from_addr });
-      if (status !== 200 || !body.ok) alert('Blockieren fehlgeschlagen: ' + (body.error || status));
+      if (status !== 200 || !body.ok) alert('Blockieren hat nicht geklappt: ' + (body.error || status));
       else if (body.existed)          alert('ℹ Sender war bereits blockiert.');
       else                            alert('✔ Sender blockiert (Regel angelegt).');
       load();
@@ -149,7 +149,7 @@ function Subscriptions({ accountId }) {
         note: 'Aus Newsletter-Uebersicht',
       });
       if ((status === 200 || status === 201) && body && body.ok) alert(`✔ *@${domain} in Blacklist eingetragen.`);
-      else alert('Regel-Anlage fehlgeschlagen: ' + ((body && body.error) || status));
+      else alert('Regel-Anlage hat nicht geklappt: ' + ((body && body.error) || status));
       load();
     } finally {
       setBusy((b) => { const n = { ...b }; delete n[from_addr]; return n; });
@@ -192,7 +192,7 @@ function Subscriptions({ accountId }) {
         alert(msg);
         load();
       } else {
-        alert('⚠ Auto-Vernichten fehlgeschlagen: ' + (body?.error || status));
+        alert('⚠ Auto-Vernichten hat nicht geklappt: ' + (body?.error || status));
       }
     } finally {
       setBusy((b) => { const n = { ...b }; delete n[from_addr]; return n; });
@@ -227,7 +227,7 @@ function Subscriptions({ accountId }) {
         create_purge_rule: createRule,
       });
       if (status === 422) {
-        alert('Abgebrochen: ' + (body.message || 'Bestätigung fehlgeschlagen.'));
+        alert('Abgebrochen: ' + (body.message || 'Bestätigung hat nicht geklappt.'));
         return;
       }
       let extra = '';
@@ -238,7 +238,7 @@ function Subscriptions({ accountId }) {
         });
         extra = res?.body?.ok
           ? `\n\n✔ Domain *@${domain} auf Auto-Vernichten gesetzt.`
-          : `\n\n⚠ Domain-Auto-Vernichten fehlgeschlagen: ${res?.body?.message || 'unbekannter Fehler'}`;
+          : `\n\n⚠ Domain-Auto-Vernichten hat nicht geklappt: ${res?.body?.message || 'unbekannter Fehler'}`;
       }
       alert(formatEradicateResult(body, from_addr) + extra);
       load();
@@ -621,7 +621,7 @@ function formatUnsubError(body, status) {
     return '⚠ Diese Mail enthält keine gültige Abmelde-Information. Bitte manuell im Newsletter selbst abmelden oder Sender blockieren.';
   }
   if (body.detail && typeof body.detail === 'string') {
-    return '⚠ Abmeldung fehlgeschlagen: ' + body.detail;
+    return '⚠ Abmeldung hat nicht geklappt: ' + body.detail;
   }
   const attempts = Array.isArray(body.attempts) ? body.attempts : [];
   const last = attempts.length ? attempts[attempts.length - 1] : null;
@@ -629,9 +629,9 @@ function formatUnsubError(body, status) {
     const parts = [last.kind || '?', last.status || '?'];
     if (last.http_status) parts.push('HTTP ' + last.http_status);
     if (last.detail)      parts.push(last.detail);
-    return '⚠ Abmeldung fehlgeschlagen (' + parts.join(' · ') + ')';
+    return '⚠ Abmeldung hat nicht geklappt (' + parts.join(' · ') + ')';
   }
-  return '⚠ Abmeldung fehlgeschlagen: ' + (body.error || 'unbekannter Fehler');
+  return '⚠ Abmeldung hat nicht geklappt: ' + (body.error || 'unbekannter Fehler');
 }
 
 function fmtDate(s) {

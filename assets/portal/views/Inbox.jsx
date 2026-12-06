@@ -350,7 +350,7 @@ function ChronoList({ filter, setFilter, onReload }) {
       {loading && data.items.length === 0 && <div className="mg-card">Lade …</div>}
       {!loading && data.items.length === 0 && (
         <div className="mg-card mg-muted">
-          Keine Mails. Tipp: erst „↓ Jetzt abholen" klicken, dann zeigen wir hier alles was reinkommt.
+          Noch keine Mails hier. Klicke auf „↓ Jetzt abholen“, dann laden wir deine neuesten Nachrichten.
         </div>
       )}
       {data.items.length > 0 && (() => {
@@ -565,7 +565,7 @@ function SenderList({ filter, setFilter, onReload }) {
             setSenderBusy((b) => ({ ...b, [from_addr]: 'block' }));
             try {
               const { body: b2, status: s2 } = await apiPost('inbox/senders/block', { from_addr });
-              if (s2 !== 200 || !b2.ok)    setSenderFlash({ type: 'err', msg: 'Blockieren fehlgeschlagen: ' + (b2.error || s2) });
+              if (s2 !== 200 || !b2.ok)    setSenderFlash({ type: 'err', msg: 'Blockieren hat nicht geklappt: ' + (b2.error || s2) });
               else if (b2.existed)         setSenderFlash({ type: 'ok', msg: 'ℹ Sender war bereits blockiert.' });
               else                         setSenderFlash({ type: 'ok', msg: '✔ Sender blockiert.' });
               reloadAll();
@@ -599,7 +599,7 @@ function SenderList({ filter, setFilter, onReload }) {
         setSenderBusy((b) => ({ ...b, [from_addr]: 'block' }));
         try {
           const { body, status } = await apiPost('inbox/senders/block', { from_addr });
-          if (status !== 200 || !body.ok) setSenderFlash({ type: 'err', msg: 'Blockieren fehlgeschlagen: ' + (body.error || status) });
+          if (status !== 200 || !body.ok) setSenderFlash({ type: 'err', msg: 'Blockieren hat nicht geklappt: ' + (body.error || status) });
           else if (body.existed) setSenderFlash({ type: 'ok', msg: 'ℹ Sender war bereits blockiert.' });
           else setSenderFlash({ type: 'ok', msg: '✔ Sender blockiert.' });
           reloadAll();
@@ -627,7 +627,7 @@ function SenderList({ filter, setFilter, onReload }) {
         setSenderBusy((b) => ({ ...b, [from_addr]: 'auto_purge' }));
         try {
           const { body, status } = await apiPost('inbox/senders/block', { from_addr, action: 'purge' });
-          if (status !== 200 || !body.ok) setSenderFlash({ type: 'err', msg: 'Auto-Vernichten fehlgeschlagen: ' + (body.error || status) });
+          if (status !== 200 || !body.ok) setSenderFlash({ type: 'err', msg: 'Auto-Vernichten hat nicht geklappt: ' + (body.error || status) });
           else if (body.upgraded) setSenderFlash({ type: 'ok', msg: '✔ Auf Auto-Vernichten hochgestuft.' });
           else if (body.existed) setSenderFlash({ type: 'ok', msg: 'ℹ Regel war bereits auf Auto-Vernichten.' });
           else setSenderFlash({ type: 'ok', msg: '✔ Auto-Vernichten aktiviert.' });
@@ -671,7 +671,7 @@ function SenderList({ filter, setFilter, onReload }) {
           if ((status === 200 || status === 201) && body && body.ok) {
             setSenderFlash({ type: 'ok', msg: `✔ ${scope} in ${listName} eingetragen.` });
           } else {
-            setSenderFlash({ type: 'err', msg: 'Regel-Anlage fehlgeschlagen: ' + ((body && body.error) || status) });
+            setSenderFlash({ type: 'err', msg: 'Regel-Anlage hat nicht geklappt: ' + ((body && body.error) || status) });
           }
           reloadAll();
         } finally {
@@ -703,7 +703,7 @@ function SenderList({ filter, setFilter, onReload }) {
           const { body, status } = await apiDelete(`rules/${ruleId}`);
           if (status === 200 && body && body.ok) setSenderFlash({ type: 'ok', msg: `✔ ${label} für ${from_addr} aufgehoben.` });
           else if (status === 404) setSenderFlash({ type: 'ok', msg: 'ℹ Regel war bereits entfernt.' });
-          else setSenderFlash({ type: 'err', msg: 'Aufheben fehlgeschlagen: ' + ((body && body.error) || status) });
+          else setSenderFlash({ type: 'err', msg: 'Aufheben hat nicht geklappt: ' + ((body && body.error) || status) });
           reloadAll();
         } finally {
           setSenderBusy((b) => { const n = { ...b }; delete n[from_addr]; return n; });
@@ -740,7 +740,7 @@ function SenderList({ filter, setFilter, onReload }) {
         create_purge_rule: createRule,
       });
       if (status === 422) {
-        setSenderFlash({ type: 'err', msg: 'Abgebrochen: ' + (body.message || 'Bestätigung fehlgeschlagen.') });
+        setSenderFlash({ type: 'err', msg: 'Abgebrochen: ' + (body.message || 'Bestätigung hat nicht geklappt.') });
         return;
       }
       let extra = '';
@@ -751,7 +751,7 @@ function SenderList({ filter, setFilter, onReload }) {
         });
         extra = res?.body?.ok
           ? ` ✔ Domain *@${domain} auf Auto-Vernichten gesetzt.`
-          : ` ⚠ Domain-Auto-Vernichten fehlgeschlagen: ${res?.body?.message || 'unbekannter Fehler'}`;
+          : ` ⚠ Domain-Auto-Vernichten hat nicht geklappt: ${res?.body?.message || 'unbekannter Fehler'}`;
       }
       setSenderFlash({ type: 'ok', msg: formatEradicateResult(body, from_addr) + extra });
       reloadAll();
@@ -1197,7 +1197,7 @@ function useRowHandlers(busy, setBusy, reload, requestPurge, requestConfirm, sho
           if ((status === 200 || status === 201) && body && body.ok) {
             flash('ok', `✔ ${scope} in ${listName} eingetragen.`);
           } else {
-            flash('err', 'Regel-Anlage fehlgeschlagen: ' + ((body && body.error) || status));
+            flash('err', 'Regel-Anlage hat nicht geklappt: ' + ((body && body.error) || status));
           }
           finish();
         } finally { setBusy((b) => { const n = { ...b }; delete n[m.id]; return n; }); }
@@ -1220,7 +1220,7 @@ function useRowHandlers(busy, setBusy, reload, requestPurge, requestConfirm, sho
           setBusy((b) => ({ ...b, [m.id]: 'auto_purge' }));
           try {
             const { body, status } = await apiPost('inbox/senders/block', { from_addr: addr, action: 'purge' });
-            if (status !== 200 || !body.ok) flash('err', 'Auto-Vernichten fehlgeschlagen: ' + (body.error || status));
+            if (status !== 200 || !body.ok) flash('err', 'Auto-Vernichten hat nicht geklappt: ' + (body.error || status));
             else if (body.upgraded) flash('ok', '✔ Auf Auto-Vernichten hochgestuft.');
             else if (body.existed)  flash('ok', 'ℹ Regel war bereits auf Auto-Vernichten.');
             else                    flash('ok', '✔ Auto-Vernichten aktiviert.');
@@ -1260,7 +1260,7 @@ function useRowHandlers(busy, setBusy, reload, requestPurge, requestConfirm, sho
               });
               if (ok2) {
                 const { body: b2, status: s2 } = await apiPost('inbox/senders/block', { from_addr: m.from_addr });
-                if (s2 !== 200 || !b2.ok)  flash('err', 'Blockieren fehlgeschlagen: ' + (b2.error || s2));
+                if (s2 !== 200 || !b2.ok)  flash('err', 'Blockieren hat nicht geklappt: ' + (b2.error || s2));
                 else if (b2.existed)        flash('ok', 'ℹ Sender war bereits blockiert.');
                 else                        flash('ok', '✔ Sender blockiert.');
               }
@@ -1294,7 +1294,7 @@ function useRowHandlers(busy, setBusy, reload, requestPurge, requestConfirm, sho
                 ? async () => { await apiPost(`actions/${actionId}/undo`); finish(); }
                 : undefined);
             } else {
-              flash('err', 'Quarantäne fehlgeschlagen: ' + (body.error || status) + (body.detail ? ' · ' + body.detail : ''));
+              flash('err', 'Quarantäne hat nicht geklappt: ' + (body.error || status) + (body.detail ? ' · ' + body.detail : ''));
             }
             finish();
           } finally { setBusy((b) => { const n = { ...b }; delete n[m.id]; return n; }); }
@@ -1304,7 +1304,7 @@ function useRowHandlers(busy, setBusy, reload, requestPurge, requestConfirm, sho
           setBusy((b) => ({ ...b, [m.id]: 'undo' }));
           try {
             const { body, status } = await apiPost(`actions/${m.quarantine_action_id}/undo`);
-            if (status !== 200 || !body.ok) flash('err', 'Wiederherstellen fehlgeschlagen: ' + (body.error || status) + (body.detail ? ' · ' + body.detail : ''));
+            if (status !== 200 || !body.ok) flash('err', 'Wiederherstellen hat nicht geklappt: ' + (body.error || status) + (body.detail ? ' · ' + body.detail : ''));
             finish();
           } finally { setBusy((b) => { const n = { ...b }; delete n[m.id]; return n; }); }
         },
@@ -1325,7 +1325,7 @@ function useRowHandlers(busy, setBusy, reload, requestPurge, requestConfirm, sho
                 ? `actions/${m.quarantine_action_id}/purge`
                 : `inbox/messages/${m.id}/purge`;
               const { body, status } = await apiPost(endpoint);
-              if (status !== 200 || !body.ok) flash('err', 'Löschen fehlgeschlagen: ' + (body.error || status));
+              if (status !== 200 || !body.ok) flash('err', 'Löschen hat nicht geklappt: ' + (body.error || status));
               finish();
             } finally { setBusy((b) => { const n = { ...b }; delete n[m.id]; return n; }); }
           })();
@@ -1364,13 +1364,13 @@ function useMsgPurgeDialog(afterPurge, showFlash) {
         : `inbox/messages/${m.id}/purge`;
       const { body, status } = await apiPost(endpoint, { create_purge_rule: !!createRule });
       if (status !== 200 || !body.ok) {
-        showFlash?.({ type: 'err', msg: 'Löschen fehlgeschlagen: ' + (body.error || status) + (body.detail ? ' — ' + body.detail : '') });
+        showFlash?.({ type: 'err', msg: 'Löschen hat nicht geklappt: ' + (body.error || status) + (body.detail ? ' — ' + body.detail : '') });
       }
       const cbFromAddr = target.from_addr || (m.from_addr || null);
       close();
       afterPurge && afterPurge(cbFromAddr);
     } catch (e) {
-      showFlash?.({ type: 'err', msg: 'Löschen fehlgeschlagen: ' + String(e) });
+      showFlash?.({ type: 'err', msg: 'Löschen hat nicht geklappt: ' + String(e) });
       setBusy(false);
     }
   };
@@ -1807,7 +1807,7 @@ function formatUnsubError(body, status) {
     return '⚠ Diese Mail enthält keine gültige Abmelde-Information. Bitte manuell im Newsletter selbst abmelden oder Sender blockieren.';
   }
   if (body.detail && typeof body.detail === 'string') {
-    return '⚠ Abmeldung fehlgeschlagen: ' + body.detail;
+    return '⚠ Abmeldung hat nicht geklappt: ' + body.detail;
   }
   const attempts = Array.isArray(body.attempts) ? body.attempts : [];
   const last = attempts.length ? attempts[attempts.length - 1] : null;
@@ -1815,9 +1815,9 @@ function formatUnsubError(body, status) {
     const parts = [last.kind || '?', last.status || '?'];
     if (last.http_status) parts.push('HTTP ' + last.http_status);
     if (last.detail)      parts.push(last.detail);
-    return '⚠ Abmeldung fehlgeschlagen (' + parts.join(' · ') + ')';
+    return '⚠ Abmeldung hat nicht geklappt (' + parts.join(' · ') + ')';
   }
-  return '⚠ Abmeldung fehlgeschlagen: ' + (body.error || 'unbekannter Fehler');
+  return '⚠ Abmeldung hat nicht geklappt: ' + (body.error || 'unbekannter Fehler');
 }
 
 function PortalSuggestionRow({ sug, busy, onApply, onDismiss }) {

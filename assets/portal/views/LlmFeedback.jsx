@@ -69,7 +69,7 @@ export default function LlmFeedback({ me }) {
       {items === null && <div className="mg-card">Lade …</div>}
       {items && items.length === 0 && (
         <div className="mg-card mg-muted">
-          Keine Mails auf diesem Filter. Wechsel den Filter oben.
+          Für diesen Filter gibt es keine Mails. Wähle oben einen anderen Filter.
         </div>
       )}
       {items && items.length > 0 && (

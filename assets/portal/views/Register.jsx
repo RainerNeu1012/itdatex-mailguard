@@ -171,5 +171,5 @@ function humanError(body, status) {
   if (e === 'bad_input')                return body.field === 'email' ? 'Bitte gültige E-Mail-Adresse eingeben.' : 'Eingabe ungültig.';
   if (e === 'rate_limited')             return 'Zu viele Versuche. Bitte später erneut.';
   if (e === 'mail_failed')              return 'Die Bestätigungsmail konnte nicht versendet werden. Bitte später erneut registrieren.';
-  return 'Fehler bei der Registrierung (HTTP ' + status + ').';
+  return 'Die Registrierung hat gerade nicht geklappt. Bitte versuch es später erneut. (Code ' + status + ')';
 }

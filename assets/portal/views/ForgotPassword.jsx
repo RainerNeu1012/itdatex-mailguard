@@ -57,5 +57,5 @@ export default function ForgotPassword() {
 function humanError(body, status) {
   const e = body && body.error;
   if (e === 'rate_limited') return 'Zu viele Versuche. Bitte später erneut.';
-  return 'Fehler beim Anfordern (HTTP ' + status + ').';
+  return 'Die Anfrage konnte gerade nicht gesendet werden. Bitte versuch es später erneut. (Code ' + status + ')';
 }

@@ -77,5 +77,5 @@ function humanError(body, status) {
   const e = body && body.error;
   if (e === 'invalid_or_expired_token') return 'Der Reset-Link ist ungültig oder abgelaufen.';
   if (e === 'bad_input')                return 'Eingabe ungültig.';
-  return 'Fehler beim Speichern (HTTP ' + status + ').';
+  return 'Dein Passwort konnte nicht gespeichert werden. Bitte versuch es erneut. (Code ' + status + ')';
 }
