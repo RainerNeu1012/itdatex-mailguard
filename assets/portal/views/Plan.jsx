@@ -165,6 +165,7 @@ function TwoFactorPanel({ me, reloadMe }) {
   const [err, setErr] = useState(null);
   const [backupCodes, setBackupCodes] = useState(null);
   const [disablingCode, setDisablingCode] = useState('');
+  const [disablingPassword, setDisablingPassword] = useState('');
 
   const startSetup = async () => {
     setBusy(true); setErr(null);
@@ -192,12 +193,13 @@ function TwoFactorPanel({ me, reloadMe }) {
   };
 
   const disable = async () => {
-    if (!disablingCode) return;
+    if (!disablingCode || !disablingPassword) return;
     setBusy(true); setErr(null);
     try {
-      const { body } = await apiPost('me/2fa/disable', { code: disablingCode });
+      const { body } = await apiPost('me/2fa/disable', { code: disablingCode, password: disablingPassword });
       if (body?.ok) {
         setDisablingCode('');
+        setDisablingPassword('');
         if (reloadMe) await reloadMe();
       } else {
         setErr(body?.message || 'Deaktivierung fehlgeschlagen');
@@ -266,6 +268,14 @@ function TwoFactorPanel({ me, reloadMe }) {
       {me.two_fa_enabled && !setupData && !backupCodes && (
         <div style={{marginTop:'0.75rem',display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
           <input
+            type="password"
+            autoComplete="current-password"
+            value={disablingPassword}
+            onChange={(e) => setDisablingPassword(e.target.value)}
+            placeholder="Passwort"
+            style={{padding:'0.4rem 0.6rem',background:'var(--mg-surface-2)',border:'1px solid var(--mg-border)',color:'var(--mg-fg)',borderRadius:4,width:200}}
+          />
+          <input
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
@@ -275,7 +285,7 @@ function TwoFactorPanel({ me, reloadMe }) {
             placeholder="Code für Deaktivierung"
             style={{padding:'0.4rem 0.6rem',fontFamily:'var(--mg-mono)',background:'var(--mg-surface-2)',border:'1px solid var(--mg-border)',color:'var(--mg-fg)',borderRadius:4,width:200}}
           />
-          <button className="mg-btn" disabled={busy || !disablingCode} onClick={disable} style={{color:'var(--mg-err)'}}>
+          <button className="mg-btn" disabled={busy || !disablingCode || !disablingPassword} onClick={disable} style={{color:'var(--mg-err)'}}>
             {busy ? '…' : '2FA deaktivieren'}
           </button>
         </div>

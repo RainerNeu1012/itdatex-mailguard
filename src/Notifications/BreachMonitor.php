@@ -35,7 +35,7 @@ final class BreachMonitor {
 				$breaches = self::fetch_breaches( $ce['email'] );
 				self::persist_breaches( (int) $ce['customer_id'], $ce['email'], $breaches );
 			} catch ( \Throwable $e ) {
-				error_log( '[MG breach] email=' . $ce['email'] . ' err=' . $e->getMessage() );
+				error_log( '[MG breach] customer_id=' . (int) $ce['customer_id'] . ' err=' . $e->getMessage() );
 			}
 			$checked++;
 			// Kleine Pause damit XON uns nicht throttled

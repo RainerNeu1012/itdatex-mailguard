@@ -54,7 +54,7 @@ final class Account {
 		global $wpdb;
 		$row = $wpdb->get_row( $wpdb->prepare(
 			'SELECT * FROM ' . self::table() . ' WHERE password_reset_token = %s LIMIT 1',
-			$token
+			self::reset_token_hash( $token )
 		), ARRAY_A );
 		return $row ?: null;
 	}
@@ -84,10 +84,14 @@ final class Account {
 		], [ 'id' => $id ], [ '%d', '%s', '%s', '%s' ], [ '%d' ] );
 	}
 
+	private static function reset_token_hash( string $token ) : string {
+		return hash( 'sha256', 'itdatex-mailguard|reset|' . $token );
+	}
+
 	public static function set_password_reset_token( int $id, string $token, int $ttl_minutes = 60 ) : void {
 		global $wpdb;
 		$wpdb->update( self::table(), [
-			'password_reset_token'   => $token,
+			'password_reset_token'   => self::reset_token_hash( $token ),
 			'password_reset_expires' => gmdate( 'Y-m-d H:i:s', time() + $ttl_minutes * 60 ),
 		], [ 'id' => $id ], [ '%s', '%s' ], [ '%d' ] );
 	}

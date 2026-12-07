@@ -3744,9 +3744,13 @@ HTML;
 	public static function me_2fa_disable( WP_REST_Request $req ) {
 		$cid = self::require_customer();
 		if ( is_wp_error( $cid ) ) { return $cid; }
-		$json = (array) $req->get_json_params();
-		$code = (string) ( $json['code'] ?? '' );
-		// Vor Deaktivierung Code bestätigen damit Angreifer kein Hijack macht
+		$json     = (array) $req->get_json_params();
+		$code     = (string) ( $json['code'] ?? '' );
+		$password = (string) ( $json['password'] ?? '' );
+		$row      = \Itdatex\Mailguard\Customer\Account::find_by_id( $cid );
+		if ( ! $row || $password === '' || ! password_verify( $password, (string) $row['password_hash'] ) ) {
+			return new WP_Error( 'bad_password', 'Passwort falsch', [ 'status' => 403 ] );
+		}
 		if ( ! \Itdatex\Mailguard\Customer\TwoFA::verify_login_code( $cid, $code ) ) {
 			return new WP_Error( 'bad_code', 'Code falsch', [ 'status' => 400 ] );
 		}

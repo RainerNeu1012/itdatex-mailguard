@@ -107,18 +107,19 @@ final class SenderTrust {
 			'received_count', 'whitelist_count', 'blacklist_count',
 			'quarantine_undo_count', 'quarantine_kept_count',
 			'first_seen_at', 'last_seen_at', 'updated_at' ];
-		$col_vals = [
-			(string) $customer_id,
-			$wpdb->_real_escape( $addr ),
-			$wpdb->_real_escape( $dom ),
-			(string) ( (int) ( $delta['received_count']        ?? 0 ) ),
-			(string) ( (int) ( $delta['whitelist_count']       ?? 0 ) ),
-			(string) ( (int) ( $delta['blacklist_count']       ?? 0 ) ),
-			(string) ( (int) ( $delta['quarantine_undo_count'] ?? 0 ) ),
-			(string) ( (int) ( $delta['quarantine_kept_count'] ?? 0 ) ),
-			$wpdb->_real_escape( $seen_at ),
-			$wpdb->_real_escape( $seen_at ),
-			$wpdb->_real_escape( current_time( 'mysql', true ) ),
+		$now  = current_time( 'mysql', true );
+		$values = [
+			$customer_id,
+			$addr,
+			$dom,
+			(int) ( $delta['received_count']        ?? 0 ),
+			(int) ( $delta['whitelist_count']       ?? 0 ),
+			(int) ( $delta['blacklist_count']       ?? 0 ),
+			(int) ( $delta['quarantine_undo_count'] ?? 0 ),
+			(int) ( $delta['quarantine_kept_count'] ?? 0 ),
+			$seen_at,
+			$seen_at,
+			$now,
 		];
 
 		$update_parts = [];
@@ -129,12 +130,17 @@ final class SenderTrust {
 				$update_parts[] = "{$col} = {$col} + {$inc}";
 			}
 		}
-		$update_parts[] = "last_seen_at = GREATEST(last_seen_at, '" . $wpdb->_real_escape( $seen_at ) . "')";
-		$update_parts[] = "updated_at   = '" . $wpdb->_real_escape( current_time( 'mysql', true ) ) . "'";
+		$update_parts[] = 'last_seen_at = GREATEST(last_seen_at, %s)';
+		$values[]       = $seen_at;
+		$update_parts[] = 'updated_at = %s';
+		$values[]       = $now;
 
-		$sql  = "INSERT INTO {$t} (" . implode( ',', $col_names ) . ") "
-			  . "VALUES ('" . implode( "','", $col_vals ) . "') "
-			  . 'ON DUPLICATE KEY UPDATE ' . implode( ', ', $update_parts );
+		$sql = $wpdb->prepare(
+			"INSERT INTO {$t} (" . implode( ',', $col_names ) . ") "
+			. 'VALUES (%d, %s, %s, %d, %d, %d, %d, %d, %s, %s, %s) '
+			. 'ON DUPLICATE KEY UPDATE ' . implode( ', ', $update_parts ),
+			...$values
+		);
 		$wpdb->query( $sql );
 	}
 

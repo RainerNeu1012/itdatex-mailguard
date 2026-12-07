@@ -48,17 +48,9 @@ final class RateLimiter {
 		};
 	}
 
+	// Nur REMOTE_ADDR: nginx verbindet direkt mit PHP-FPM, Forwarding-Header sind vom Client faelschbar.
 	private static function ip_hash() : string {
-		$ip = '';
-		foreach ( [ 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR' ] as $k ) {
-			if ( ! empty( $_SERVER[ $k ] ) ) {
-				$ip = (string) $_SERVER[ $k ];
-				if ( strpos( $ip, ',' ) !== false ) {
-					$ip = trim( explode( ',', $ip )[0] );
-				}
-				break;
-			}
-		}
+		$ip = (string) ( $_SERVER['REMOTE_ADDR'] ?? '' );
 		return hash( 'sha256', 'itdatex-mailguard|' . $ip );
 	}
 }

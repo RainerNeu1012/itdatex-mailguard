@@ -79,7 +79,7 @@ final class AnthropicClient {
 		$code = (int) wp_remote_retrieve_response_code( $resp );
 		$body_raw = (string) wp_remote_retrieve_body( $resp );
 		if ( $code !== 200 ) {
-			error_log( '[MG anthropic] http ' . $code . ' body=' . substr( $body_raw, 0, 300 ) );
+			error_log( '[MG anthropic] http ' . $code . ' len=' . strlen( $body_raw ) );
 			return null;
 		}
 
@@ -99,7 +99,7 @@ final class AnthropicClient {
 		}
 		$parsed = json_decode( $text, true );
 		if ( ! is_array( $parsed ) ) {
-			error_log( '[MG anthropic] parse_fail raw=' . substr( $text, 0, 200 ) );
+			error_log( '[MG anthropic] parse_fail len=' . strlen( $text ) );
 			return null;
 		}
 
