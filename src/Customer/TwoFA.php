@@ -99,20 +99,28 @@ final class TwoFA {
 		return $backup;
 	}
 
-	public static function disable_for_customer( int $customer_id ) : void {
+	/**
+	 * $keep_current: true beim Deaktivieren aus einer angemeldeten Session (die
+	 * bleibt gueltig, alle anderen fliegen raus). Beim Reset per E-Mail gibt es
+	 * keine vertrauenswuerdige Session, dort wird alles widerrufen.
+	 */
+	public static function disable_for_customer( int $customer_id, bool $keep_current = false ) : void {
 		global $wpdb;
 		$wpdb->update(
 			$wpdb->prefix . Installer::TABLE_CUSTOMERS,
 			[ 'two_fa_secret' => null, 'two_fa_enabled_at' => null, 'two_fa_backup_codes' => null ],
 			[ 'id' => $customer_id ]
 		);
-		// Alle anderen Sessions ausloggen — wenn Angreifer vorher 2FA bypasst hat
-		// (z.B. via Reset), kickt das ihn JETZT raus. Aktuelle Session bleibt.
-		Session::destroy_all_for_customer( $customer_id );
+		// Wenn ein Angreifer vorher 2FA umgangen hat, kickt ihn das JETZT raus.
+		if ( $keep_current ) {
+			Session::destroy_others_for_customer( $customer_id );
+		} else {
+			Session::destroy_all_for_customer( $customer_id );
+		}
 		// Trust-Device-Eintraege auch wegraeumen: sonst springt 2FA-skip beim naechsten Re-Enable
 		TrustDevice::revoke_all_for_customer( $customer_id );
 		AuditLog::emit( $customer_id, 'two_fa.disable', AuditLog::SEV_WARN );
-		AuditLog::emit( $customer_id, 'sessions.revoked_all', AuditLog::SEV_WARN, [ 'reason' => 'two_fa_disable' ] );
+		AuditLog::emit( $customer_id, $keep_current ? 'sessions.revoked_others' : 'sessions.revoked_all', AuditLog::SEV_WARN, [ 'reason' => 'two_fa_disable' ] );
 	}
 
 	/**

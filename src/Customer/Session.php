@@ -41,6 +41,44 @@ final class Session {
 		return $web + $api;
 	}
 
+	/**
+	 * Alle Sessions ausser der aktuellen invalidieren. Die aktuelle erkennt
+	 * sich am Cookie-JTI (Web) bzw. am Bearer-Token (App).
+	 *
+	 * @return array{web:int, api:int}
+	 */
+	public static function destroy_others_for_customer( int $customer_id ) : array {
+		global $wpdb;
+		$current_jti = self::current_jti();
+		$hdr         = self::authorization_header();
+		$access_hash = stripos( $hdr, 'Bearer ' ) === 0 ? hash( 'sha256', trim( substr( $hdr, 7 ) ) ) : '';
+
+		$t    = $wpdb->prefix . \Itdatex\Mailguard\Installer::TABLE_WEB_SESSIONS;
+		$now  = gmdate( 'Y-m-d H:i:s' );
+		$web  = 0;
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT jti, expires_at FROM {$t}
+			 WHERE customer_id = %d AND revoked_at IS NULL AND jti != %s AND expires_at > %s",
+			$customer_id, $current_jti, $now
+		), ARRAY_A );
+		foreach ( $rows ?: [] as $r ) {
+			$exp = strtotime( (string) $r['expires_at'] . ' UTC' );
+			if ( $exp > time() ) {
+				Token::blacklist_jti( (string) $r['jti'], $exp );
+				$web++;
+			}
+		}
+		if ( $web > 0 ) {
+			$wpdb->query( $wpdb->prepare(
+				"UPDATE {$t} SET revoked_at = %s
+				 WHERE customer_id = %d AND revoked_at IS NULL AND jti != %s",
+				$now, $customer_id, $current_jti
+			) );
+		}
+		$api = ApiToken::revoke_all_for_customer( $customer_id, $access_hash );
+		return [ 'web' => $web, 'api' => $api ];
+	}
+
 	public static function destroy() : void {
 		// Aktuellen JTI aus dem Cookie ziehen — wenn wir hier stehen, ist er
 		// (noch) im $_COOKIE — bevor wir ihn überschreiben.
