@@ -1901,9 +1901,13 @@ function MessageBody({ messageId, preview, fromAddr, subject }) {
   // target="_top" damit der Click im sandbox-iframe die Top-Navigation triggert.
   // sandbox darunter muss 'allow-top-navigation-by-user-activation' haben.
   const guardedBody = sanitizedBody
-    ? sanitizedBody.replace(/href\s*=\s*(["'])(https?:\/\/[^"'<>]+)\1/gi, (m, q, url) =>
-        `href=${q}/portal/go?u=${encodeURIComponent(url)}&m=${messageId}${q} target="_top" rel="noopener nofollow"`
-      )
+    ? sanitizedBody.replace(/href\s*=\s*(["'])(https?:\/\/[^"'<>]+)\1/gi, (m, q, url) => {
+        // Schon ein Guard-Link (z.B. aus unseren eigenen Mails): nicht doppelt verpacken.
+        const target = url.startsWith(window.location.origin + '/portal/go?')
+          ? url
+          : `/portal/go?u=${encodeURIComponent(url)}&m=${messageId}`;
+        return `href=${q}${target}${q} target="_top" rel="noopener nofollow"`;
+      })
     : sanitizedBody;
 
   const iframeDoc = guardedBody ? `<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="${csp}"><style>body{margin:0;padding:12px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.5;color:#111;word-wrap:break-word;overflow-wrap:break-word}img{max-width:100%;height:auto}a{color:#2563eb}</style></head><body>${guardedBody}</body></html>` : '';
