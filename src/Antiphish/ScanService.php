@@ -266,6 +266,31 @@ final class ScanService {
 			}
 		}
 
+		// Absender passt nicht zum Inhalt: Name/Text nennen einen Dienst, die Mail kommt
+		// aber von einer fremden Domain. Listenfrei (Inhalt + Historie des Kunden);
+		// greift nur, wenn die Markenliste oben nicht schon angeschlagen hat.
+		if ( ! $blacklist_hit && empty( $spoof ) && ! empty( $row['from_addr'] ) ) {
+			$scm_name = (string) ( $row['from_name'] ?? '' );
+			$scm_addr = (string) $row['from_addr'];
+			$scm_hist = Signals\SenderContentMismatch::history_for( $customer_id, $scm_name, $scm_addr, (int) ( $row['id'] ?? 0 ) );
+			$scm_own  = (int) $wpdb->get_var( $wpdb->prepare(
+				'SELECT COUNT(*) FROM ' . $wpdb->prefix . Installer::TABLE_IMAP_ACCOUNTS . ' WHERE customer_id = %d AND username = %s',
+				$customer_id, $scm_addr
+			) ) > 0;
+			$scm_ts   = strtotime( (string) ( $row['date_hdr'] ?? '' ) . ' UTC' ) ?: time();
+			$scm = Signals\SenderContentMismatch::check(
+				$scm_name, $scm_addr,
+				(string) ( $row['subject'] ?? '' ),
+				(string) ( $row['body_preview'] ?? '' ),
+				(string) ( $row['auth_headers'] ?? '' ),
+				$scm_hist['domains'], $scm_ts, $scm_hist['address_first_seen'], $scm_own
+			);
+			if ( $scm ) {
+				$reasons[] = $scm;
+				$score += (int) $scm['score'];
+			}
+		}
+
 		// Homograph / IDN-Spoofing in from-Domain
 		if ( ! $blacklist_hit ) {
 			$homo = Signals\HomographDomain::check( (string) ( $row['from_addr'] ?? '' ) );
