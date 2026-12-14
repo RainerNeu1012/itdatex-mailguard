@@ -56,8 +56,8 @@ final class DigestService {
 		}
 
 		$subject = $frequency === 'weekly'
-			? sprintf( 'MailGuard Wochen-Report — %d Bedrohungen abgefangen', $agg['total_actions'] )
-			: sprintf( 'MailGuard Tages-Report — %d Bedrohungen abgefangen', $agg['total_actions'] );
+			? sprintf( 'MailGuard Wochen-Report — %d Mails abgefangen', $agg['caught'] )
+			: sprintf( 'MailGuard Tages-Report — %d Mails abgefangen', $agg['caught'] );
 		$html = self::render_html( $agg, $frequency );
 		$text = self::render_text( $agg, $frequency );
 
@@ -146,7 +146,44 @@ final class DigestService {
 			$customer_id, $since
 		), ARRAY_A );
 
+		// Die auffaelligsten abgefangenen Mails der Periode, mit dem staerksten
+		// Grund in Klartext: der Report soll zeigen, WAS abgefangen wurde und WARUM.
+		$hl_rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT a.action, a.subject_snap, a.from_addr_snap, a.verdict_score_snap AS score, m.from_name, m.scan_reasons
+			 FROM {$t_act} a LEFT JOIN {$t_msg} m ON m.id = a.message_id AND m.customer_id = a.customer_id
+			 WHERE a.customer_id = %d AND a.created_at >= %s AND a.status = 'done'
+			   AND a.action IN ('purge','quarantine') AND a.undone_at IS NULL
+			   AND a.verdict_score_snap >= 30
+			 ORDER BY (m.id IS NOT NULL) DESC, a.verdict_score_snap DESC, a.id DESC LIMIT 60",
+			$customer_id, $since
+		), ARRAY_A );
+		$highlights = []; $seen = [];
+		foreach ( $hl_rows ?: [] as $r ) {
+			$key = strtolower( (string) $r['from_addr_snap'] ) . '|' . (string) $r['subject_snap'];
+			if ( isset( $seen[ $key ] ) ) { continue; }
+			$seen[ $key ] = true;
+			$highlights[] = [
+				'subject'   => (string) $r['subject_snap'],
+				'from_addr' => (string) $r['from_addr_snap'],
+				'from_name' => (string) ( $r['from_name'] ?? '' ),
+				'score'     => (int) $r['score'],
+				'action'    => (string) $r['action'],
+				'why'       => self::main_reason( (string) ( $r['scan_reasons'] ?? '' ) ),
+			];
+		}
+		// Erklaerbare Treffer zuerst: der Report soll das Warum zeigen. Geloeschte Mails
+		// (meist eigene Sperr-Regeln) haben keine Zeile mehr und damit keinen Grund.
+		usort( $highlights, static fn( $x, $y ) => [ $y['why'] !== '', $y['score'] ] <=> [ $x['why'] !== '', $x['score'] ] );
+		$highlights = array_slice( $highlights, 0, 5 );
+		foreach ( $highlights as &$h ) {
+			if ( $h['why'] === '' && $h['action'] === 'purge' ) { $h['why'] = 'Von einer deiner Sperr- oder Auto-Vernichten-Regeln erfasst.'; }
+		}
+		unset( $h );
+
 		return [
+			'caught'        => $purges + $quarantines,
+			'checked'       => (int) ( $scan['total'] ?? 0 ) + $purges,
+			'highlights'    => $highlights,
 			'purges'        => $purges,
 			'quarantines'   => $quarantines,
 			'undone'        => $undone,
@@ -169,70 +206,157 @@ final class DigestService {
 		];
 	}
 
+	/** Staerkster Grund eines Scans als kurzer Klartext-Satz ('' wenn keiner). */
+	public static function main_reason( string $reasons_json ) : string {
+		$best = null;
+		foreach ( (array) json_decode( $reasons_json, true ) as $r ) {
+			if ( ! is_array( $r ) ) { continue; }
+			$rule = (string) ( $r['rule'] ?? $r['code'] ?? '' );
+			if ( in_array( $rule, [ 'auto_destroy_skipped', 'llm_cache_hit', 'customer_whitelist', 'sender_trust' ], true ) ) { continue; }
+			$text = '';
+			foreach ( [ 'description', 'label' ] as $k ) {
+				if ( isset( $r[ $k ] ) && is_string( $r[ $k ] ) && $r[ $k ] !== '' ) { $text = $r[ $k ]; break; }
+			}
+			if ( $rule === 'llm_second_opinion' ) {
+				$sub  = array_filter( (array) ( $r['detail']['reasons'] ?? [] ), 'is_string' );
+				$text = 'KI-Zweitmeinung' . ( $sub ? ': ' . implode( '; ', $sub ) : '' );
+			}
+			if ( $text === '' ) { continue; }
+			$sc = (int) ( $r['score'] ?? 0 );
+			// Eigene Sperrliste ist immer der eigentliche Grund.
+			if ( $rule === 'customer_blacklist' ) { $sc += 1000; }
+			if ( $best === null || $sc > $best[0] ) { $best = [ $sc, $text ]; }
+		}
+		if ( ! $best ) { return ''; }
+		// Fuehrende "[https://…]"-Klammer der URL-Regeln kuerzen: im Report zaehlt der Satz.
+		$t = trim( (string) preg_replace( '~^\\[https?://[^\\]]*\\]\\s*~', '', $best[1] ) );
+		return mb_strlen( $t ) > 240 ? mb_substr( $t, 0, 237 ) . '…' : $t;
+	}
+
+	// ---- Report-Design: gleiche Sprache wie die uebrigen MailGuard-Mails
+	// (MailTemplate: dunkel, monochrom, Mono-Caps-Kicker, Display-Titel).
+	// Farbe nur fuer Zustaende (ok/warn/err). Tabellen + Inline-CSS, mail-client-sicher.
+	private const C_BG = '#0d1117', C_SURFACE = '#161b22', C_RAISED = '#1c2128', C_BORDER = '#30363d';
+	private const C_FG = '#e6edf3', C_MUTED = '#8b949e', C_SUBTLE = '#6e7681';
+	private const C_ERR = '#f85149', C_WARN = '#d29922', C_OK = '#3fb950';
+	private const F_MONO    = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
+	private const F_DISPLAY = "'Bebas Neue', 'Arial Narrow', 'Impact', sans-serif";
+	private const F_BODY    = "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+
+	private static function section_title( string $t ) : string {
+		return '<p style="margin:36px 0 12px;font-family:' . self::F_MONO . ';font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:' . self::C_MUTED . ';">' . esc_html( $t ) . '</p>';
+	}
+
+	private static function stat_cell( string $value, string $label, string $color, bool $last = false ) : string {
+		return '<td width="33%" valign="top" style="padding:16px 14px;' . ( $last ? '' : 'border-right:1px solid ' . self::C_BORDER . ';' ) . '">'
+			. '<div style="font-family:' . self::F_DISPLAY . ';font-size:34px;line-height:1;letter-spacing:0.02em;color:' . $color . ';">' . esc_html( $value ) . '</div>'
+			. '<div style="margin-top:6px;font-family:' . self::F_MONO . ';font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:' . self::C_MUTED . ';">' . esc_html( $label ) . '</div>'
+			. '</td>';
+	}
+
+	private static function render_highlights_html( array $items ) : string {
+		if ( ! $items ) { return ''; }
+		$out = self::section_title( 'Das haben wir abgefangen' );
+		foreach ( $items as $h ) {
+			$bar = $h['score'] >= 70 ? self::C_ERR : self::C_WARN;
+			$who = $h['from_name'] !== '' ? $h['from_name'] . ' <' . $h['from_addr'] . '>' : $h['from_addr'];
+			$out .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 10px;background:' . self::C_RAISED . ';border:1px solid ' . self::C_BORDER . ';border-radius:8px;">'
+				. '<tr><td width="4" style="background:' . $bar . ';border-radius:8px 0 0 8px;font-size:0;line-height:0;">&nbsp;</td>'
+				. '<td style="padding:14px 16px;">'
+				. '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>'
+				. '<td style="font-family:' . self::F_BODY . ';font-size:15px;font-weight:600;line-height:1.35;color:' . self::C_FG . ';">' . esc_html( mb_substr( $h['subject'] !== '' ? $h['subject'] : '(ohne Betreff)', 0, 90 ) ) . '</td>'
+				. '<td align="right" valign="top" style="padding-left:12px;white-space:nowrap;font-family:' . self::F_MONO . ';font-size:12px;font-weight:700;color:' . $bar . ';">' . (int) $h['score'] . '<span style="color:' . self::C_SUBTLE . ';font-weight:400;">/100</span></td>'
+				. '</tr></table>'
+				. '<div style="margin-top:4px;font-family:' . self::F_MONO . ';font-size:11px;line-height:1.5;color:' . self::C_MUTED . ';word-break:break-all;">' . esc_html( mb_substr( $who, 0, 80 ) ) . '</div>'
+				. ( $h['why'] !== '' ? '<div style="margin-top:10px;font-family:' . self::F_BODY . ';font-size:13px;line-height:1.55;color:' . self::C_FG . ';"><span style="color:' . self::C_MUTED . ';">Warum:</span> ' . esc_html( $h['why'] ) . '</div>' : '' )
+				. '<div style="margin-top:10px;font-family:' . self::F_MONO . ';font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:' . self::C_SUBTLE . ';">' . ( $h['action'] === 'purge' ? 'Gelöscht' : 'In Quarantäne · ' . (int) Installer::ACTION_UNDO_TTL_DAYS . ' Tage widerrufbar' ) . '</div>'
+				. '</td></tr></table>';
+		}
+		return $out;
+	}
+
 	private static function render_html( array $a, string $freq ) : string {
-		$label = $freq === 'weekly' ? 'Woche' : 'Tag';
+		$weekly  = $freq === 'weekly';
+		$days    = (int) ( $a['period_days'] ?? ( $weekly ? 7 : 1 ) );
+		$range   = wp_date( 'j.n.', time() - $days * DAY_IN_SECONDS ) . ' – ' . wp_date( 'j.n.Y' );
+		$caught  = (int) ( $a['caught'] ?? 0 );
+		$scanned = (int) ( $a['checked'] ?? $a['total_scanned'] );
+		$title   = $caught === 0 ? 'Alles ruhig' : ( $caught === 1 ? '1 Mail abgefangen' : $caught . ' Mails abgefangen' );
+		$intro   = $caught === 0
+			? sprintf( 'Wir haben %d Mails geprüft und nichts Auffälliges gefunden.', $scanned )
+			: sprintf( 'Wir haben %d Mails geprüft. %d davon haben deinen Posteingang nicht erreicht.', $scanned, $caught );
+		$pre     = $caught === 0 ? $intro : $title . ' — ' . ( $a['highlights'][0]['subject'] ?? $intro );
+
 		$top_html = '';
 		if ( $a['top_senders'] ) {
-			$top_html = '<h2 style="font-size:14px;margin:20px 0 6px;color:#555;text-transform:uppercase;letter-spacing:.08em">Top-Blocked Absender</h2><ul style="padding:0;margin:0;list-style:none;font-family:ui-monospace,Menlo,monospace;font-size:12px">';
-			foreach ( $a['top_senders'] as $t ) {
-				$top_html .= '<li style="padding:4px 0;border-bottom:1px solid #eee"><strong>' . esc_html( $t['from'] ) . '</strong> · ' . (int) $t['count'] . '×</li>';
+			$top_html = self::section_title( 'Häufigste abgefangene Absender' ) . '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid ' . self::C_BORDER . ';">';
+			foreach ( array_slice( $a['top_senders'], 0, 5 ) as $t ) {
+				$top_html .= '<tr><td style="padding:9px 0;border-bottom:1px solid ' . self::C_BORDER . ';font-family:' . self::F_MONO . ';font-size:12px;color:' . self::C_FG . ';word-break:break-all;">' . esc_html( $t['from'] ) . '</td>'
+					. '<td align="right" style="padding:9px 0 9px 12px;border-bottom:1px solid ' . self::C_BORDER . ';font-family:' . self::F_MONO . ';font-size:12px;color:' . self::C_MUTED . ';white-space:nowrap;">' . (int) $t['count'] . '×</td></tr>';
 			}
-			$top_html .= '</ul>';
+			$top_html .= '</table>';
 		}
-		$row = function( $label, $value, $color = '#111' ) {
-			return '<tr><td style="padding:10px 0;color:#666;font-size:13px">' . esc_html( $label ) . '</td><td style="padding:10px 0;text-align:right;color:' . $color . ';font-weight:700;font-size:18px;font-family:ui-monospace,Menlo,monospace">' . (int) $value . '</td></tr>';
-		};
-		return '<!doctype html><html><body style="margin:0;padding:24px;background:#f5f5f5;font-family:ui-sans-serif,system-ui">
-<div style="max-width:560px;margin:0 auto;background:#fff;padding:28px;border-radius:12px;border:1px solid #e5e5e5">
-<div style="font-size:11px;color:#888;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px">MailGuard · Report</div>
-<h1 style="font-size:22px;margin:0 0 4px;color:#111">Deine letzte ' . esc_html( $label ) . '</h1>
-<p style="color:#666;margin:0 0 18px;font-size:14px">' . (int) $a['total_actions'] . ' Aktionen · ' . (int) $a['total_scanned'] . ' Mails gescannt</p>
-<table style="width:100%;border-collapse:collapse;border-top:1px solid #eee">' .
-	$row( 'In Quarantäne verschoben', $a['quarantines'], '#d29922' ) .
-	$row( 'Endgültig gelöscht', $a['purges'], '#d94848' ) .
-	$row( 'Newsletter abgemeldet', $a['unsubs'], '#3fb950' ) .
-	$row( 'Davon rückgängig gemacht', $a['undone'], '#888' ) .
-'</table>
-<h2 style="font-size:14px;margin:24px 0 6px;color:#555;text-transform:uppercase;letter-spacing:.08em">Scan-Verteilung</h2>
-<table style="width:100%;border-collapse:collapse;border-top:1px solid #eee">' .
-	$row( 'Sauber', $a['clean'], '#3fb950' ) .
-	$row( 'Verdächtig', $a['suspicious'], '#d29922' ) .
-	$row( 'Gefährlich', $a['dangerous'], '#d94848' ) .
-'</table>' .
-$top_html .
-self::render_marginal_html( $a['marginal'] ?? [] ) .
-'<p style="color:#888;font-size:12px;margin:24px 0 0;line-height:1.5">
-Dieser Report kommt ' . ( $freq === 'weekly' ? 'wöchentlich' : 'täglich' ) . '. Frequenz ändern oder abschalten:
-<a href="https://wp.itdatex.support/portal/plan" style="color:#2563eb">Portal → Einstellungen</a>.
-</p>
-</div></body></html>';
+		$extra = [];
+		if ( (int) $a['unsubs'] > 0 ) { $extra[] = (int) $a['unsubs'] . ' Newsletter abgemeldet'; }
+		if ( (int) $a['undone'] > 0 ) { $extra[] = (int) $a['undone'] . '× Quarantäne von dir zurückgenommen'; }
+		$extra_html = $extra ? '<p style="margin:14px 0 0;font-family:' . self::F_MONO . ';font-size:11px;letter-spacing:0.05em;color:' . self::C_MUTED . ';">' . esc_html( implode( ' · ', $extra ) ) . '</p>' : '';
+
+		return '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
+<title>MailGuard ' . ( $weekly ? 'Wochenbericht' : 'Tagesbericht' ) . '</title></head>
+<body style="margin:0;padding:0;background:' . self::C_BG . ';color:' . self::C_FG . ';font-family:' . self::F_BODY . ';">
+<span style="display:none !important;visibility:hidden;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;opacity:0;overflow:hidden;">' . esc_html( mb_substr( $pre, 0, 110 ) ) . '</span>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:' . self::C_BG . ';padding:32px 16px;"><tr><td align="center">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="max-width:560px;width:100%;background:' . self::C_SURFACE . ';border:1px solid ' . self::C_BORDER . ';border-radius:12px;">
+<tr><td style="padding:40px 36px;">
+	<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+		<td style="font-family:' . self::F_MONO . ';font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:' . self::C_MUTED . ';"><span style="color:' . self::C_FG . ';font-weight:700;">MAILGUARD</span> &middot; ' . ( $weekly ? 'Wochenbericht' : 'Tagesbericht' ) . '</td>
+		<td align="right" style="font-family:' . self::F_MONO . ';font-size:11px;letter-spacing:0.08em;color:' . self::C_SUBTLE . ';white-space:nowrap;">' . esc_html( $range ) . '</td>
+	</tr></table>
+	<h1 style="margin:28px 0 10px;font-family:' . self::F_DISPLAY . ';font-weight:400;font-size:46px;line-height:1.02;letter-spacing:0.02em;color:' . self::C_FG . ';">' . esc_html( $title ) . '</h1>
+	<p style="margin:0;font-family:' . self::F_BODY . ';font-size:15px;line-height:1.6;color:' . self::C_MUTED . ';">' . esc_html( $intro ) . '</p>
+	<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:26px 0 0;border:1px solid ' . self::C_BORDER . ';border-radius:8px;"><tr>'
+		. self::stat_cell( (string) max( 0, $scanned - $caught ), 'Zugestellt', self::C_OK )
+		. self::stat_cell( (string) (int) $a['quarantines'], 'Quarantäne', self::C_WARN )
+		. self::stat_cell( (string) (int) $a['purges'], 'Gelöscht', self::C_ERR, true )
+	. '</tr></table>'
+	. $extra_html
+	. self::render_highlights_html( $a['highlights'] ?? [] )
+	. self::render_marginal_html( $a['marginal'] ?? [] )
+	. $top_html . '
+	<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:36px 0 0;"><tr><td style="border-radius:7px;background:#f0f6fc;">
+		<a href="https://wp.itdatex.support/portal/actions" target="_blank" style="display:inline-block;padding:14px 32px;font-family:' . self::F_BODY . ';font-size:14px;font-weight:600;letter-spacing:0.02em;color:#0d1117;background:#f0f6fc;border:1px solid #f0f6fc;border-radius:7px;text-decoration:none;">Im Portal ansehen</a>
+	</td></tr></table>
+	<p style="margin:28px 0 0;font-family:' . self::F_BODY . ';font-size:12px;line-height:1.6;color:' . self::C_SUBTLE . ';">Dieser Bericht kommt ' . ( $weekly ? 'wöchentlich' : 'täglich' ) . '. Häufigkeit ändern oder abschalten: <a href="https://wp.itdatex.support/portal/plan" style="color:' . self::C_MUTED . ';text-decoration:underline;">Portal → Plan &amp; Lizenz</a>.</p>
+</td></tr></table>
+<p style="margin:20px 0 0;font-family:' . self::F_MONO . ';font-size:11px;color:' . self::C_MUTED . ';letter-spacing:0.1em;text-transform:uppercase;text-align:center;">itdatex &middot; MAILGUARD &middot; wp.itdatex.support</p>
+</td></tr></table></body></html>';
 	}
 
 	private static function render_marginal_html( array $cases ) : string {
 		if ( ! $cases ) { return ''; }
-		$out = '<h2 style="font-size:14px;margin:24px 0 6px;color:#555;text-transform:uppercase;letter-spacing:.08em">Grauzonen-Check (Score 30-49)</h2>';
-		$out .= '<p style="color:#888;font-size:12px;margin:0 0 10px">Heuristik unsicher — ein kurzer Blick lohnt. Klick auf einen Eintrag oeffnet ihn im Portal.</p>';
-		$out .= '<table style="width:100%;border-collapse:collapse;border-top:1px solid #eee;font-size:13px">';
+		$out  = self::section_title( 'Bitte kurz ansehen' );
+		$out .= '<p style="margin:-4px 0 10px;font-family:' . self::F_BODY . ';font-size:13px;line-height:1.55;color:' . self::C_MUTED . ';">Bei diesen Mails waren wir unsicher. Sie liegen weiter in deinem Posteingang.</p>';
+		$out .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid ' . self::C_BORDER . ';">';
 		foreach ( $cases as $c ) {
-			$score_color = $c['score'] >= 40 ? '#d29922' : '#9a6700';
-			$from_short  = esc_html( mb_substr( (string) $c['from_addr'], 0, 36 ) );
-			$subj_short  = esc_html( mb_substr( (string) $c['subject'], 0, 60 ) );
-			$url         = 'https://wp.itdatex.support/portal/inbox?msg_id=' . (int) $c['id'];
-			$out .= '<tr><td style="padding:8px 0;border-bottom:1px solid #f0f0f0">
-				<a href="' . esc_url( $url ) . '" style="color:#111;text-decoration:none">
-					<strong>' . $subj_short . '</strong><br>
-					<span style="color:#888;font-size:11px">von ' . $from_short . '</span>
-				</a>
-			</td><td style="padding:8px 0;border-bottom:1px solid #f0f0f0;text-align:right;color:' . $score_color . ';font-family:ui-monospace,Menlo,monospace;font-weight:700">' . (int) $c['score'] . '</td></tr>';
+			$url  = 'https://wp.itdatex.support/portal/inbox?msg_id=' . (int) $c['id'];
+			$out .= '<tr><td style="padding:10px 0;border-bottom:1px solid ' . self::C_BORDER . ';">'
+				. '<a href="' . esc_url( $url ) . '" style="font-family:' . self::F_BODY . ';font-size:14px;line-height:1.4;color:' . self::C_FG . ';text-decoration:none;">' . esc_html( mb_substr( (string) $c['subject'], 0, 70 ) ) . '</a>'
+				. '<div style="margin-top:3px;font-family:' . self::F_MONO . ';font-size:11px;color:' . self::C_MUTED . ';word-break:break-all;">' . esc_html( mb_substr( (string) $c['from_addr'], 0, 48 ) ) . '</div></td>'
+				. '<td align="right" valign="top" style="padding:10px 0 10px 12px;border-bottom:1px solid ' . self::C_BORDER . ';font-family:' . self::F_MONO . ';font-size:12px;font-weight:700;color:' . self::C_WARN . ';white-space:nowrap;">' . (int) $c['score'] . '<span style="color:' . self::C_SUBTLE . ';font-weight:400;">/100</span></td></tr>';
 		}
-		$out .= '</table>';
-		return $out;
+		return $out . '</table>';
 	}
 
 	private static function render_text( array $a, string $freq ) : string {
 		$label = $freq === 'weekly' ? 'WOCHEN-REPORT' : 'TAGES-REPORT';
 		$lines = [
 			'MailGuard · ' . $label,
+			'',
+			sprintf( '%d Mails geprüft, %d davon abgefangen.', (int) ( $a['checked'] ?? $a['total_scanned'] ), (int) ( $a['caught'] ?? 0 ) ),
 			'',
 			'  In Quarantäne verschoben: ' . $a['quarantines'],
 			'  Endgültig gelöscht:        ' . $a['purges'],
@@ -244,16 +368,24 @@ Dieser Report kommt ' . ( $freq === 'weekly' ? 'wöchentlich' : 'täglich' ) . '
 			'  Verdächtig:  ' . $a['suspicious'],
 			'  Gefährlich:  ' . $a['dangerous'],
 		];
+		if ( ! empty( $a['highlights'] ) ) {
+			$lines[] = '';
+			$lines[] = 'Das haben wir abgefangen:';
+			foreach ( $a['highlights'] as $h ) {
+				$lines[] = sprintf( '  - %s (von %s, %s, Risiko %d/100)', mb_substr( $h['subject'], 0, 70 ), $h['from_addr'], $h['action'] === 'purge' ? 'gelöscht' : 'in Quarantäne', $h['score'] );
+				if ( $h['why'] !== '' ) { $lines[] = '    Warum: ' . $h['why']; }
+			}
+		}
 		if ( $a['top_senders'] ) {
 			$lines[] = '';
-			$lines[] = 'Top-Blocked Absender:';
+			$lines[] = 'Häufigste abgefangene Absender:';
 			foreach ( $a['top_senders'] as $t ) {
 				$lines[] = sprintf( '  %-40s %dx', $t['from'], $t['count'] );
 			}
 		}
 		if ( ! empty( $a['marginal'] ) ) {
 			$lines[] = '';
-			$lines[] = 'Grauzonen-Check (Score 30-49):';
+			$lines[] = 'Bitte kurz ansehen (wir waren unsicher):';
 			foreach ( $a['marginal'] as $c ) {
 				$lines[] = sprintf( '  [%d] %s · von %s', $c['score'], mb_substr( $c['subject'], 0, 50 ), mb_substr( $c['from_addr'], 0, 30 ) );
 				$lines[] = '      https://wp.itdatex.support/portal/inbox?msg_id=' . $c['id'];

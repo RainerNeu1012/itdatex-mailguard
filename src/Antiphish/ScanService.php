@@ -204,9 +204,9 @@ final class ScanService {
 				$reasons[] = [
 					'rule'        => 'cold_outreach',
 					'description' => sprintf(
-						'Neuer Absender mit Abmelde-Link und keiner regelmaessigen Historie (%d vorherige Mail%s). Typisch fuer unangefragte Kaltakquise/Werbung.',
+						'Neuer Absender mit Abmelde-Link und ohne regelmäßige Historie (%d frühere Mail%s). Typisch für unangefragte Werbung.',
 						$prior_count,
-						$prior_count === 1 ? '' : 'en'
+						$prior_count === 1 ? '' : 's'
 					),
 					'score'       => 30,
 				];
