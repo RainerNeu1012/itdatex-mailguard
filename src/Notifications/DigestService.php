@@ -55,6 +55,12 @@ final class DigestService {
 			return [ 'ok' => true, 'skipped' => 'no_activity' ];
 		}
 
+		// Nichts geprueft (kein Postfach verbunden oder keine Post): kein leerer Bericht.
+		if ( (int) ( $agg['checked'] ?? 0 ) === 0 && $agg['total_actions'] === 0 ) {
+			self::mark_sent( $customer_id );
+			return [ 'ok' => true, 'skipped' => 'nothing_checked' ];
+		}
+
 		$subject = $frequency === 'weekly'
 			? sprintf( 'MailGuard Wochen-Report — %d Mails abgefangen', $agg['caught'] )
 			: sprintf( 'MailGuard Tages-Report — %d Mails abgefangen', $agg['caught'] );

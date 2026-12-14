@@ -69,6 +69,8 @@ final class Account {
 			'email_verified'       => $verification_token ? 0 : 1,
 			'verification_token'   => $verification_token,
 			'verification_expires' => $expires,
+			// Wochenbericht ist Standard; abschaltbar unter Plan & Lizenz. Ohne Postfach wird nichts gesendet.
+			'digest_frequency'     => 'weekly',
 			'created_at'           => current_time( 'mysql', true ),
 		], [ '%s', '%s', '%s', '%d', '%s', '%s', '%s' ] );
 		return $ok ? (int) $wpdb->insert_id : 0;
