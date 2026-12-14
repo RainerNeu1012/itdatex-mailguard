@@ -101,7 +101,7 @@ final class ReplyMail {
 		}
 		$h .= self::footer( $is_customer );
 
-		$t = [ 'MailGuard · Prüfergebnis', '', strtoupper( $word ) . ' · Risiko ' . $score . '/100', '', $advice, '', 'Geprüfte Mail:', '  ' . self::defang( $subj !== '' ? $subj : '(ohne Betreff)' ), '  ' . self::defang( $who ) ];
+		$t = [ 'MailGuard · Prüfergebnis', '', mb_strtoupper( $word ) . ' · Risiko ' . $score . '/100', '', $advice, '', 'Geprüfte Mail:', '  ' . self::defang( $subj !== '' ? $subj : '(ohne Betreff)' ), '  ' . self::defang( $who ) ];
 		if ( $reasons ) {
 			$t[] = ''; $t[] = 'Was uns aufgefallen ist:';
 			foreach ( $reasons as $r ) { $t[] = '  - ' . $r['label'] . ' (+' . $r['score'] . ')' . ( $r['text'] !== '' ? ': ' . $r['text'] : '' ); }
@@ -160,7 +160,7 @@ final class ReplyMail {
 		$out = '';
 		if ( ! $is_customer ) {
 			$out .= '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:34px 0 0;border:1px solid ' . self::C_BORDER . ';border-radius:8px;"><tr><td style="padding:16px 18px;">'
-				. '<div style="font-family:' . self::F_BODY . ';font-size:14px;line-height:1.55;color:' . self::C_FG . ';">MailGuard prüft dein Postfach automatisch und fängt solche Mails ab, bevor du sie öffnest. Funktioniert mit GMX, WEB.DE, iCloud, Outlook und jedem anderen Postfach.</div>'
+				. '<div style="font-family:' . self::F_BODY . ';font-size:14px;line-height:1.55;color:' . self::C_FG . ';">MailGuard prüft dein Postfach automatisch und fängt Phishing ab, bevor du es öffnest. Funktioniert mit GMX, WEB.DE, iCloud, Outlook und jedem anderen Postfach.</div>'
 				. '<div style="margin-top:10px;"><a href="' . self::SITE . '" target="_blank" style="font-family:' . self::F_BODY . ';font-size:14px;font-weight:600;color:' . self::C_FG . ';text-decoration:underline;">Mehr erfahren</a></div>'
 				. '</td></tr></table>';
 		}
@@ -168,7 +168,7 @@ final class ReplyMail {
 	}
 
 	private static function footer_text( bool $is_customer ) : string {
-		return ( $is_customer ? '' : "MailGuard prüft dein Postfach automatisch und fängt solche Mails ab, bevor du sie öffnest: " . self::SITE . "\n\n" )
+		return ( $is_customer ? '' : "MailGuard prüft dein Postfach automatisch und fängt Phishing ab, bevor du es öffnest: " . self::SITE . "\n\n" )
 			. 'Automatische Einschätzung ohne Gewähr. Die weitergeleitete Mail wird für die Prüfung verarbeitet und danach nicht gespeichert.';
 	}
 
