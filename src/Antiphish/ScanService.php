@@ -466,6 +466,20 @@ final class ScanService {
 			}
 		}
 
+		// Sofort-Vernichten (kein Undo) nur bei hartem Beleg. Kommt "dangerous" allein
+		// aus aufsummierten Heuristiken und der KI-Zweitmeinung zustande, kann es ein
+		// Fehlalarm sein (z.B. Erstkontakt einer Schwesterfirma): dann Quarantaene.
+		$auto_destroy_on = (int) Settings::get( 'scan_auto_destroy_dangerous', 0 ) === 1;
+		$hard_evidence   = ! empty( $av_infections ) || $blacklist_hit || self::has_hard_evidence( $reasons );
+		$soft_dangerous  = $verdict === 'dangerous' && ! $hard_evidence;
+		if ( $soft_dangerous && $auto_destroy_on ) {
+			$reasons[] = [
+				'rule'        => 'auto_destroy_skipped',
+				'description' => 'Nicht automatisch vernichtet: die Einstufung beruht nur auf Heuristik und KI, nicht auf einem harten Beleg (Malware, Sperrliste, gemeldete URL). Stattdessen Quarantaene.',
+				'score'       => 0,
+			];
+		}
+
 		$wpdb->update( $t, [
 			'scan_status'  => 'done',
 			'scan_verdict' => mb_substr( $verdict, 0, 20 ),
@@ -503,7 +517,7 @@ final class ScanService {
 		// Audit-Trail: purge_message schreibt eine Action-Row (actor_type=auto)
 		// mit Verdict/Score-Snapshot — damit bleibt im Dashboard sichtbar,
 		// welche Mails warum vernichtet wurden.
-		if ( $verdict === 'dangerous' && (int) Settings::get( 'scan_auto_destroy_dangerous', 0 ) === 1 ) {
+		if ( $verdict === 'dangerous' && $auto_destroy_on && $hard_evidence ) {
 			$purge_res = QuarantineService::purge_message( $id, $customer_id );
 			do_action( 'mailguard_scan_complete', $id, $customer_id, $verdict, $score_capped );
 			return [
@@ -537,7 +551,7 @@ final class ScanService {
 			}
 		}
 
-		$force_quarantine = ! empty( $av_infections );
+		$force_quarantine = ! empty( $av_infections ) || ( $soft_dangerous && $auto_destroy_on );
 		$auto = self::maybe_auto_quarantine( (int) $row['account_id'], $customer_id, $id, $verdict, $score_capped, $blacklist_hit || $force_quarantine );
 
 		if ( $av_infections ) {
@@ -607,6 +621,19 @@ final class ScanService {
 		}
 		$res = QuarantineService::quarantine( $message_id, $customer_id, ImapAction::ACTOR_AUTO );
 		return array_merge( [ 'ran' => true ], $res );
+	}
+
+	/**
+	 * Harte Belege, die ein Vernichten ohne Undo rechtfertigen: Malware, gemeldete
+	 * URL (URLhaus, Safe Browsing), Kunden-Sperrliste, nicht existente Absender-Domain.
+	 * Alles andere (Namens-/Inhalts-Heuristik, Auth-Fehler, KI) ist nur ein Indiz.
+	 */
+	private static function has_hard_evidence( array $reasons ) : bool {
+		$hard = [ 'customer_blacklist', 'attachment.malware_found', 'urlhaus_hit', 'url_reputation', 'unresolvable_sender_domain' ];
+		foreach ( $reasons as $r ) {
+			if ( in_array( (string) ( $r['rule'] ?? '' ), $hard, true ) ) { return true; }
+		}
+		return false;
 	}
 
 	private static function mark_error( int $id, string $detail ) : void {
