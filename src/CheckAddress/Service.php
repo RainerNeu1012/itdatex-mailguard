@@ -103,7 +103,7 @@ final class Service {
 		}
 		$to          = $d['to'];
 		$hash        = self::sender_hash( $to );
-		$is_customer = (bool) Account::find_by_email( $to );
+		$is_customer = self::is_customer_address( $to );
 		$fwd         = (array) ( $in['fwd'] ?? [] );
 		$target      = (array) ( $in['target'] ?? [] );
 		$mode        = (string) ( $target['mode'] ?? 'none' );
@@ -198,6 +198,16 @@ final class Service {
 		$score   = max( 0, min( 100, $score ) );
 		$verdict = $score >= 70 ? 'dangerous' : ( $score >= 30 ? 'suspicious' : 'clean' );
 		return [ 'verdict' => $verdict, 'score' => $score, 'reasons' => $reasons, 'scan_ok' => $scan_ok ];
+	}
+
+	/** Kunde = Login-Adresse oder Adresse eines verbundenen Postfachs. */
+	public static function is_customer_address( string $addr ) : bool {
+		global $wpdb;
+		if ( Account::find_by_email( $addr ) ) { return true; }
+		return (int) $wpdb->get_var( $wpdb->prepare(
+			'SELECT COUNT(*) FROM ' . $wpdb->prefix . Installer::TABLE_IMAP_ACCOUNTS . ' WHERE LOWER(username) = %s',
+			strtolower( $addr )
+		) ) > 0;
 	}
 
 	// ---- Log / Limits
