@@ -41,6 +41,10 @@ final class ResendClient {
 
 		$from_addr = trim( (string) Settings::get( 'resend_from_address', 'noreply@itdatex.support' ) );
 		$from_name = trim( (string) Settings::get( 'resend_from_name', 'MailGuard User' ) );
+		// System-Mails (Berichte) nennen sich selbst; der Default-Name gilt fuer Kunden-Mails.
+		if ( isset( $mail['from_name'] ) && trim( (string) $mail['from_name'] ) !== '' ) {
+			$from_name = trim( str_replace( [ '<', '>', '"', "\r", "\n" ], '', (string) $mail['from_name'] ) );
+		}
 		$from      = $from_name !== '' ? sprintf( '%s <%s>', $from_name, $from_addr ) : $from_addr;
 
 		$payload = [
@@ -62,6 +66,9 @@ final class ResendClient {
 		$headers = [];
 		if ( ! empty( $mail['in_reply_to'] ) ) { $headers['In-Reply-To'] = (string) $mail['in_reply_to']; }
 		if ( ! empty( $mail['references'] ) )  { $headers['References']  = (string) $mail['references']; }
+		if ( ! empty( $mail['list_unsubscribe'] ) ) {
+			$headers['List-Unsubscribe'] = '<' . str_replace( [ '<', '>', "\r", "\n" ], '', (string) $mail['list_unsubscribe'] ) . '>';
+		}
 		if ( $headers ) { $payload['headers'] = $headers; }
 
 		$response = wp_remote_post( self::API_URL, [

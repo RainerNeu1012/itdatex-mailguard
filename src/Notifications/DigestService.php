@@ -66,6 +66,8 @@ final class DigestService {
 			'subject'   => $subject,
 			'body_html' => $html,
 			'body_text' => $text,
+			'from_name' => 'MailGuard',
+			'list_unsubscribe' => 'https://wp.itdatex.support/portal/plan',
 		] );
 		if ( ! empty( $res['ok'] ) ) {
 			self::mark_sent( $customer_id );
