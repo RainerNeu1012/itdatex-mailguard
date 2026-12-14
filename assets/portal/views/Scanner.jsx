@@ -69,6 +69,12 @@ export default function Scanner({ me }) {
       <Section>
         <SectionHeader num="001" title="MANUELLER CHECK — URL ODER MAIL-SNIPPET" />
 
+      <p className="mg-muted" style={{ margin: '0 0 1rem' }}>
+        Schneller geht es per Mail: verdächtige Nachricht an{' '}
+        <a href="mailto:check@itdatex.support"><strong>check@itdatex.support</strong></a>{' '}
+        weiterleiten, die Einschätzung kommt als Antwort. Funktioniert von jeder Adresse, auch ohne Konto.
+      </p>
+
       <form className="mg-card mg-form" onSubmit={submit}>
         <div className="mg-tabs-mono" role="group" aria-label="Scan-Modus">
           {MODES.map((m) => (
