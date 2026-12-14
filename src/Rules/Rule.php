@@ -144,6 +144,9 @@ final class Rule {
 		if ( $deleted && $row && $row['kind'] === 'blacklist' && in_array( $row['match_type'], [ 'from_addr', 'from_domain' ], true ) ) {
 			\Itdatex\Mailguard\Antiphish\CrowdDomains::forget( $customer_id, (string) $row['pattern'] );
 		}
+		if ( $deleted && $row && $row['match_type'] === 'from_addr' ) {
+			\Itdatex\Mailguard\Antiphish\SenderTrust::forget_rule( $customer_id, (string) $row['pattern'], (string) $row['kind'] );
+		}
 		return $deleted;
 	}
 

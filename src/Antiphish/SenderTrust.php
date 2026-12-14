@@ -65,6 +65,22 @@ final class SenderTrust {
 		] );
 	}
 
+	/**
+	 * Gegenstueck zu record_whitelist/record_blacklist: wird die Regel geloescht,
+	 * darf ihr Vertrauens- bzw. Misstrauens-Bonus nicht fuer immer stehen bleiben.
+	 */
+	public static function forget_rule( int $customer_id, string $from_addr, string $kind ) : void {
+		global $wpdb;
+		$addr = self::normalize_addr( $from_addr );
+		$col  = $kind === 'whitelist' ? 'whitelist_count' : ( $kind === 'blacklist' ? 'blacklist_count' : '' );
+		if ( $addr === '' || $col === '' ) { return; }
+		$wpdb->query( $wpdb->prepare(
+			'UPDATE ' . self::table() . " SET {$col} = CASE WHEN {$col} > 0 THEN {$col} - 1 ELSE 0 END, updated_at = %s
+			 WHERE customer_id = %d AND from_addr = %s",
+			current_time( 'mysql', true ), $customer_id, $addr
+		) );
+	}
+
 	public static function record_blacklist( int $customer_id, string $from_addr ) : void {
 		$addr = self::normalize_addr( $from_addr );
 		if ( $addr === '' ) { return; }
