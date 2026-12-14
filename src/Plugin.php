@@ -59,6 +59,7 @@ final class Plugin {
 		add_action( 'rest_api_init', [ RestController::class, 'register' ] );
 		add_action( 'rest_api_init', [ SaasWebhook::class, 'register' ] );
 		add_action( 'rest_api_init', [ SaasBillingPortal::class, 'register' ] );
+		add_action( 'rest_api_init', [ \Itdatex\Mailguard\CheckAddress\Service::class, 'register_routes' ] );
 
 		// CORS + Push-Notify-Hooks registrieren.
 		RestCors::register();

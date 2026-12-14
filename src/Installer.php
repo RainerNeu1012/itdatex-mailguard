@@ -7,7 +7,7 @@ final class Installer {
 
 	public const OPTION_SETTINGS  = 'itdatex_mailguard_settings';
 	public const OPTION_DB_VERSION = 'itdatex_mailguard_db_version';
-	public const CURRENT_DB_VERSION = 40;
+	public const CURRENT_DB_VERSION = 41;
 
 	// Versions-String der aktuellen Cloud-Consent-Texts. Bei jeder
 	// Wortlaut-Änderung hochzählen — neue Consent-Erteilungen werden mit dem
@@ -48,6 +48,7 @@ final class Installer {
 	public const TABLE_TRUSTED_DEVICES      = 'mg_trusted_devices';
 	public const TABLE_WEBAUTHN_CREDENTIALS = 'mg_webauthn_credentials';
 	public const TABLE_CROWD_DOMAINS        = 'mg_crowd_domains';
+	public const TABLE_CHECK_LOG            = 'mg_check_log';
 
 	public const CRON_UNDO_EXPIRY_HOOK = 'itdatex_mailguard_undo_expiry_check';
 
@@ -685,6 +686,23 @@ final class Installer {
 			KEY idx_customer (customer_id)
 		) {$charset};";
 
+		// Pruefadresse (CheckAddress/Service.php): nur HMAC der Einsender-Adresse,
+		// Urteil und Zeitpunkt, nie Inhalt oder Klartext-Adresse. 90 Tage.
+		$t_check = $wpdb->prefix . self::TABLE_CHECK_LOG;
+		$sql_check = "CREATE TABLE {$t_check} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			created_at DATETIME NOT NULL,
+			sender_hash CHAR(64) NOT NULL DEFAULT '',
+			is_customer TINYINT(1) NOT NULL DEFAULT 0,
+			mode VARCHAR(12) NOT NULL DEFAULT '',
+			outcome VARCHAR(32) NOT NULL DEFAULT '',
+			verdict VARCHAR(12) NOT NULL DEFAULT '',
+			score TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			PRIMARY KEY  (id),
+			KEY idx_sender (sender_hash, created_at),
+			KEY idx_created (created_at)
+		) {$charset};";
+
 		// Audit-Log: Sensitive-Action-Protokoll. Pro Event eine Zeile. customer_id NULL
 		// bei System-Events (z.B. cron-failed). severity steuert UI-Farbe.
 		$t_audit = $wpdb->prefix . self::TABLE_AUDIT_LOG;
@@ -703,6 +721,7 @@ final class Installer {
 		) {$charset};";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( $sql_check );
 		dbDelta( $sql_customers );
 		dbDelta( $sql_imap );
 		dbDelta( $sql_msg );
@@ -903,7 +922,7 @@ final class Installer {
 			self::TABLE_WEB_SESSIONS, self::TABLE_ATTACHMENTS, self::TABLE_NOTIFICATIONS,
 			self::TABLE_ERADICATE_DOMAINS, self::TABLE_SENDER_TRUST,
 			self::TABLE_LLM_FEEDBACK, self::TABLE_BLOCKED_TLDS, self::TABLE_CONTENT_BLOCKS,
-			self::TABLE_POSTBOX_RULES, self::TABLE_CROWD_DOMAINS,
+			self::TABLE_POSTBOX_RULES, self::TABLE_CROWD_DOMAINS, self::TABLE_CHECK_LOG,
 			self::TABLE_SHARED_RULES, self::TABLE_SHARED_RULE_OPTOUTS,
 		];
 		$missing = [];
