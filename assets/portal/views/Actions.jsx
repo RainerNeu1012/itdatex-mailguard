@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { apiGet, apiPost } from '../api.js';
 import AccountTabs, { useCurrentAccount } from '../components/AccountTabs.jsx';
 import { PageShell, PageTopbar, Section, SectionHeader, HairlineList, HairlineRow } from '../components/Section.jsx';
+import { normalizeReason } from '../reasonLabels.js';
 
 const ACTION_TAG = {
   quarantine:      'QUARANTINE',
@@ -121,7 +122,8 @@ export default function Actions({ me }) {
 
 function QuarantineDetail({ a }) {
   const reasons = (Array.isArray(a.scan_reasons) ? a.scan_reasons : [])
-    .map((r) => (typeof r === 'string' ? r : (r && (r.description || r.rule)) || ''))
+    .filter((r) => !r || r.rule !== 'auto_destroy_skipped')
+    .map((r) => { const n = normalizeReason(r); return n.description || n.label; })
     .filter(Boolean);
   const count = Number(a.quarantine_domain_count) || 0;
   if (!a.body_preview && reasons.length === 0 && !(a.from_domain && count > 0)) return null;

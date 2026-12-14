@@ -1,4 +1,5 @@
 import React from 'react';
+import { normalizeReason, scoreText } from '../reasonLabels.js';
 
 const META = {
   clean:      { label: 'CLEAN',      cls: 'mg-verdict--clean' },
@@ -26,10 +27,10 @@ export function ReasonsList({ reasons }) {
   if (!Array.isArray(reasons) || reasons.length === 0) return null;
   return (
     <ul className="mg-reasons">
-      {reasons.map((r, i) => (
+      {reasons.map(normalizeReason).map((r, i) => (
         <li key={i}>
-          <code>{r.rule}</code>
-          <span className="mg-reasons__score">+{r.score|0}</span>
+          <strong title={r.rule}>{r.label}</strong>
+          <span className="mg-reasons__score" style={r.score < 0 ? { color: 'var(--mg-ok, inherit)' } : r.score === 0 ? { color: 'inherit' } : undefined}>{scoreText(r.score)}</span>
           <span>{r.description}</span>
         </li>
       ))}

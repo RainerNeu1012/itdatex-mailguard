@@ -6,6 +6,7 @@ import PurgeConfirmDialog from '../components/PurgeConfirmDialog.jsx';
 import { stripTrackingPixels } from '../mailBodySanitizer.js';
 import { safeExternalUrl } from '../safeUrl.js';
 import { PageShell, PageTopbar, Section, SectionHeader } from '../components/Section.jsx';
+import { normalizeReason } from '../reasonLabels.js';
 
 const TAB_STORAGE_KEY = 'mg_inbox_tab';
 
@@ -1689,7 +1690,8 @@ function AttachmentList({ messageId }) {
 // LlmReasoningCard in der App-MessageDetail.
 function QuarantineSummary({ m }) {
   const reasons = (Array.isArray(m.scan_reasons) ? m.scan_reasons : [])
-    .map((r) => (typeof r === 'string' ? r : (r && (r.description || r.rule)) || ''))
+    .filter((r) => !r || r.rule !== 'auto_destroy_skipped')
+    .map((r) => { const n = normalizeReason(r); return n.description || n.label; })
     .filter(Boolean);
   const domain = (m.from_addr || '').split('@')[1] || '';
   const count = Number(m.quarantine_domain_count) || 0;
