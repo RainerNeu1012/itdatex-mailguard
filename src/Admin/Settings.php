@@ -22,6 +22,7 @@ final class Settings {
 		);
 		Customers::add_menu();
 		Overview::add_menu();
+		CheckStats::add_menu();
 		add_submenu_page(
 			Customers::PAGE_SLUG,
 			__( 'Einstellungen', 'itdatex-mailguard' ),
